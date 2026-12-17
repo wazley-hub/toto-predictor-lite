@@ -985,11 +985,8 @@ def render_pair_selection(priority_df, first, second, third):
         numbers = frame["No"].astype(str).tolist()
         chips = []
         for index, number in enumerate(numbers):
-            # Tiga nombor terawal diberi penekanan seperti contoh Rumah A.
-            if index < 3:
-                style = "background:#222222;color:#ffffff;border:1px solid #222222;"
-            else:
-                style = "background:#e8efff;color:#102f68;border:1px solid #a9bce3;"
+            # Semua nombor menggunakan gaya cerah yang konsisten dan jelas.
+            style = "background:#f3f6fa;color:#172b4d;border:1px solid #667085;"
             chips.append(
                 f'<span style="display:inline-flex;align-items:center;justify-content:center;'
                 f'min-width:78px;height:44px;padding:0 13px;box-sizing:border-box;'
@@ -1003,7 +1000,7 @@ def render_pair_selection(priority_df, first, second, third):
             + "</div>"
         )
         st.markdown(html, unsafe_allow_html=True)
-        copy_button("📋 Salin", copy_text, copy_key)
+        copy_button("📋 Copy", copy_text, copy_key)
 
     with v1_tab:
         show_number_chips(v1_df, v1_copy, f"unified_pair_v1_{selected_pair}")
