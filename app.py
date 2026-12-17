@@ -1,5 +1,4 @@
 import base64
-import hmac
 from collections import Counter
 from datetime import datetime
 from io import BytesIO
@@ -1173,11 +1172,6 @@ st.markdown(
 )
 
 with st.expander("📝 Update Keputusan", expanded=False):
-    update_password = st.text_input(
-        "Kata laluan kemas kini",
-        type="password",
-        key="lite_update_password_input",
-    )
     update_columns = st.columns(2)
     new_draw_no = update_columns[0].text_input(
         "Draw No baharu", key="lite_new_draw_no"
@@ -1201,12 +1195,7 @@ with st.expander("📝 Update Keputusan", expanded=False):
     )
 
     if st.button("Simpan Keputusan", key="lite_save_result"):
-        configured_password = get_secret("LITE_UPDATE_PASSWORD")
-        if not configured_password:
-            st.error("LITE_UPDATE_PASSWORD belum ditetapkan dalam Streamlit Secrets.")
-        elif not hmac.compare_digest(update_password, configured_password):
-            st.error("Kata laluan kemas kini salah.")
-        elif not confirm_update:
+        if not confirm_update:
             st.error("Tandakan kotak pengesahan sebelum menyimpan.")
         else:
             try:
