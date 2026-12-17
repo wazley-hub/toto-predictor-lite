@@ -29,8 +29,8 @@ st.markdown(
     <style>
     :root {--lite-ink:#172b4d; --lite-muted:#64748b; --lite-line:#334155;
            --lite-blue:#1769e0; --lite-cyan:#08a6b5; --lite-bg:#f4f7fb;}
-    .stApp {background:linear-gradient(180deg,#f7faff 0%,#f2f6fb 100%); color:var(--lite-ink);}
-    [data-testid="stHeader"] {background:rgba(247,250,255,.96);}
+    .stApp {background:#ffffff !important; color:var(--lite-ink);}
+    [data-testid="stHeader"] {background:#ffffff !important;}
     [data-testid="stToolbar"] {right:1rem;}
     .block-container {padding-top:3.2rem !important; padding-bottom:4rem; max-width:1320px;}
     h1,h2,h3,h4 {color:var(--lite-ink) !important; letter-spacing:-.025em; font-weight:750;}
@@ -118,8 +118,13 @@ st.markdown(
       --lite-line:#344054;
     }
     .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
-      background:#f3f6fa !important;
+      background:#ffffff !important;
       color:#101828 !important;
+    }
+    [data-testid="stAppViewContainer"],
+    [data-testid="stMain"],
+    [data-testid="stMainBlockContainer"] {
+      background:#ffffff !important;
     }
     /* Clearly separated cards and sections */
     [data-testid="stMetric"],
@@ -228,6 +233,7 @@ st.markdown(
     }
 
 
+    /* V13: clean white page background */
     /* V5: one unified, premium latest-results card */
     .latest-result-card {
       background:#ffffff;
