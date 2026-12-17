@@ -333,6 +333,56 @@ st.markdown(
       .latest-result-number {font-size:1.55rem;}
     }
 
+    /* V21: one consistent style for every action button */
+    .stButton > button,
+    .stDownloadButton > button,
+    [data-testid="stBaseButton-primary"],
+    [data-testid="stBaseButton-secondary"] {
+      box-sizing:border-box !important;
+      min-height:44px !important;
+      height:44px !important;
+      padding:0 16px !important;
+      border:2px solid #0b2f70 !important;
+      border-radius:10px !important;
+      background:#1457c5 !important;
+      color:#ffffff !important;
+      -webkit-text-fill-color:#ffffff !important;
+      font-family:inherit !important;
+      font-size:15px !important;
+      font-weight:700 !important;
+      line-height:1.2 !important;
+      letter-spacing:0 !important;
+      box-shadow:0 2px 5px rgba(16,24,40,.18) !important;
+      opacity:1 !important;
+      transition:background .15s ease,border-color .15s ease,box-shadow .15s ease !important;
+    }
+    .stButton > button *,
+    .stDownloadButton > button *,
+    [data-testid="stBaseButton-primary"] *,
+    [data-testid="stBaseButton-secondary"] * {
+      color:#ffffff !important;
+      -webkit-text-fill-color:#ffffff !important;
+      font-family:inherit !important;
+      font-size:15px !important;
+      font-weight:700 !important;
+      line-height:1.2 !important;
+      opacity:1 !important;
+    }
+    .stButton > button:hover,
+    .stDownloadButton > button:hover,
+    [data-testid="stBaseButton-primary"]:hover,
+    [data-testid="stBaseButton-secondary"]:hover {
+      background:#0b3f99 !important;
+      border-color:#071f4a !important;
+      color:#ffffff !important;
+      box-shadow:0 3px 8px rgba(16,24,40,.2) !important;
+      transform:none !important;
+    }
+    .stButton > button:focus,
+    .stDownloadButton > button:focus {
+      outline:2px solid #8bbcff !important;
+      outline-offset:2px !important;
+    }
     </style>
     """,
     unsafe_allow_html=True,
@@ -496,8 +546,8 @@ def copy_button(label, value, key):
         }})'
         style="box-sizing:border-box;height:44px;min-height:44px;
                border:2px solid #0b2f70;border-radius:10px;background:#1457c5;color:white;
-               padding:0 16px;font-size:15px;font-weight:800;line-height:40px;
-               box-shadow:0 2px 5px rgba(16,24,40,.18);cursor:pointer;">
+               padding:0 16px;font-family:inherit;font-size:15px;font-weight:700;line-height:1.2;
+               letter-spacing:0;box-shadow:0 2px 5px rgba(16,24,40,.18);cursor:pointer;">
             {label}
         </button>
         <span id="msg_{key}" style="color:#15803d;font-size:14px;font-weight:600;margin-left:8px;"></span>
