@@ -947,12 +947,8 @@ def build_pair_numbers_v2(pair, first, second, third):
 
 
 def render_pair_selection(priority_df, first, second, third):
-    """Paparan pair ringkas: satu pilihan pair, dua tab untuk Bridge V1/V2."""
+    """Paparan nombor Bridge V1/V2 sebagai cip mendatar seperti Rumah A."""
     st.subheader("🧭 Pilihan Pair Bridge V1 & V2")
-    st.caption(
-        "Pilih satu pair daripada senarai. Nombor Bridge V1 dan V2 "
-        "dipaparkan dalam tab berasingan tanpa senarai expander yang panjang."
-    )
 
     pairs = list(dict.fromkeys(
         str(value).zfill(2)[-2:]
@@ -972,12 +968,6 @@ def render_pair_selection(priority_df, first, second, third):
         priority_df["Current Pair"].astype(str).str.zfill(2).str[-2:]
         == selected_pair
     ]
-    source_text = " / ".join(
-        f'{row["Source"]} {row["Pair Position"]}'
-        for _, row in same_pair.iterrows()
-    )
-    st.caption(f"Sumber pair: {source_text}")
-
     v1_row = same_pair.iloc[0]
     v1_df, v1_copy = build_pair_numbers(
         selected_pair, v1_row, first, second, third
@@ -987,35 +977,38 @@ def render_pair_selection(priority_df, first, second, third):
     )
 
     v1_tab, v2_tab = st.tabs([
-        f"Bridge V1 · {len(v1_df)} pilihan",
-        f"Bridge V2 · {len(v2_df)} pilihan",
+        f"Bridge V1 ({len(v1_df)})",
+        f"Bridge V2 ({len(v2_df)})",
     ])
+
+    def show_number_chips(frame, copy_text, copy_key):
+        numbers = frame["No"].astype(str).tolist()
+        chips = []
+        for index, number in enumerate(numbers):
+            # Tiga nombor terawal diberi penekanan seperti contoh Rumah A.
+            if index < 3:
+                style = "background:#102f68;color:#fff;border:1px solid #102f68;"
+            else:
+                style = "background:#e8efff;color:#102f68;border:1px solid #a9bce3;"
+            chips.append(
+                f'<span style="display:inline-flex;align-items:center;justify-content:center;'
+                f'min-width:78px;height:44px;padding:0 13px;box-sizing:border-box;'
+                f'border-radius:13px;font-size:17px;font-weight:800;letter-spacing:1px;'
+                f'white-space:nowrap;{style}">{number}</span>'
+            )
+        html = (
+            '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:9px;'
+            'width:100%;padding:5px 0 13px;">'
+            + "".join(chips)
+            + "</div>"
+        )
+        st.markdown(html, unsafe_allow_html=True)
+        copy_button("📋 Salin", copy_text, copy_key)
+
     with v1_tab:
-        copy_button(
-            f"📋 Copy Pair {selected_pair} · V1",
-            v1_copy,
-            f"unified_pair_v1_{selected_pair}",
-        )
-        # Paparkan nombor sahaja; metadata Pair/Family/Route tidak diperlukan di sini.
-        st.dataframe(
-            v1_df[["No"]],
-            hide_index=True,
-            use_container_width=True,
-            height=min(440, 38 * (len(v1_df) + 1)),
-        )
+        show_number_chips(v1_df, v1_copy, f"unified_pair_v1_{selected_pair}")
     with v2_tab:
-        copy_button(
-            f"📋 Copy Pair {selected_pair} · V2",
-            v2_copy,
-            f"unified_pair_v2_{selected_pair}",
-        )
-        # Paparkan nombor sahaja supaya jadual ringkas dan mudah dibaca.
-        st.dataframe(
-            v2_df[["No"]],
-            hide_index=True,
-            use_container_width=True,
-            height=min(440, 38 * (len(v2_df) + 1)),
-        )
+        show_number_chips(v2_df, v2_copy, f"unified_pair_v2_{selected_pair}")
 
 
 def build_chart_3d(first, second, third, bridge_v1_df, bridge_v2_df):
