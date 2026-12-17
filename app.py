@@ -347,7 +347,7 @@ st.markdown(
       background:#1457c5 !important;
       color:#ffffff !important;
       -webkit-text-fill-color:#ffffff !important;
-      font-family:inherit !important;
+      font-family:'Source Sans Pro', sans-serif !important;
       font-size:15px !important;
       font-weight:700 !important;
       line-height:1.2 !important;
@@ -362,7 +362,7 @@ st.markdown(
     [data-testid="stBaseButton-secondary"] * {
       color:#ffffff !important;
       -webkit-text-fill-color:#ffffff !important;
-      font-family:inherit !important;
+      font-family:'Source Sans Pro', sans-serif !important;
       font-size:15px !important;
       font-weight:700 !important;
       line-height:1.2 !important;
@@ -389,9 +389,14 @@ st.markdown(
       display:flex !important;
       justify-content:flex-start !important;
       align-items:flex-start !important;
-      margin-left:0 !important;
+      align-self:flex-start !important;
+      width:100% !important;
+      margin:0 !important;
+      padding:0 !important;
     }
     div[data-testid="stButton"] > button {
+      margin-left:0 !important;
+      align-self:flex-start !important;
       background:#ffffff !important;
       color:#243447 !important;
       -webkit-text-fill-color:#243447 !important;
@@ -563,19 +568,28 @@ def copy_button(label, value, key):
     payload = json.dumps(str(value))
     components.html(
         f"""
-        <div style="display:flex;justify-content:flex-start;align-items:center;width:100%;gap:8px;">
-          <button onclick='navigator.clipboard.writeText({payload}).then(() => {{
+        <style>
+          html, body {{ margin:0 !important; padding:0 !important; width:100%; }}
+          .copy-row {{ display:flex; justify-content:flex-start; align-items:center;
+                       width:100%; margin:0 !important; padding:0 !important; }}
+          .copy-btn {{ box-sizing:border-box; display:inline-flex; align-items:center;
+                       justify-content:center; height:44px; min-height:44px;
+                       margin:0 !important; border:1.5px solid #64748b;
+                       border-radius:10px; background:#ffffff; color:#243447;
+                       padding:0 16px; font-family:'Source Sans Pro', sans-serif;
+                       font-size:15px; font-weight:700; line-height:1.2;
+                       letter-spacing:0; box-shadow:none; cursor:pointer; }}
+          .copy-btn:hover {{ background:#f3f6fa; border-color:#334155; }}
+          .copy-msg {{ margin-left:8px; color:#15803d; font-family:'Source Sans Pro', sans-serif;
+                       font-size:14px; font-weight:600; }}
+        </style>
+        <div class="copy-row">
+          <button class="copy-btn" onclick='navigator.clipboard.writeText({payload}).then(() => {{
               const msg = document.getElementById("msg_{key}");
               msg.innerText = "Disalin";
               setTimeout(() => msg.innerText = "", 1500);
-          }})'
-          style="box-sizing:border-box;height:44px;min-height:44px;
-                 border:1.5px solid #64748b;border-radius:10px;background:#ffffff;color:#243447;
-                 padding:0 16px;font-family:inherit;font-size:15px;font-weight:700;line-height:1.2;
-                 letter-spacing:0;box-shadow:none;cursor:pointer;">
-              {label}
-          </button>
-          <span id="msg_{key}" style="color:#15803d;font-size:14px;font-weight:600;"></span>
+          }})'>{label}</button>
+          <span class="copy-msg" id="msg_{key}"></span>
         </div>
         """,
         height=58,
@@ -1105,7 +1119,7 @@ def render_pair_selection(priority_df, first, second, third):
             + "</div>"
         )
         st.markdown(html, unsafe_allow_html=True)
-        copy_button("📋 Copy", copy_text, copy_key)
+        copy_button("Copy", copy_text, copy_key)
 
     with v1_tab:
         show_number_chips(v1_df, v1_copy, f"unified_pair_v1_{selected_pair}")
