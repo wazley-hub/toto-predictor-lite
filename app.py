@@ -495,8 +495,9 @@ def copy_button(label, value, key):
             msg.innerText = "Disalin";
             setTimeout(() => msg.innerText = "", 1500);
         }})'
-        style="border:0;border-radius:10px;background:#2563eb;color:white;
-               padding:10px 16px;font-size:15px;font-weight:700;cursor:pointer;">
+        style="border:2px solid #0b2f70;border-radius:10px;background:#1457c5;color:white;
+               min-height:44px;padding:10px 16px;font-size:15px;font-weight:800;
+               box-shadow:0 2px 5px rgba(16,24,40,.18);cursor:pointer;">
             {label}
         </button>
         <span id="msg_{key}" style="color:#15803d;font-size:14px;font-weight:600;margin-left:8px;"></span>
