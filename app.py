@@ -110,6 +110,123 @@ st.markdown(
     [data-testid="stCode"] pre, [data-testid="stCode"] code {color:#182433 !important;}
     @media(max-width:700px) {.block-container{padding:2.4rem .8rem 3rem !important;}
       .lite-hero{padding:22px 19px}.lite-title{font-size:1.65rem}}
+
+    /* V4: stronger outlines and readable contrast across the whole app */
+    :root {
+      --lite-ink:#101828;
+      --lite-muted:#344054;
+      --lite-line:#344054;
+    }
+    .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
+      background:#f3f6fa !important;
+      color:#101828 !important;
+    }
+    /* Clearly separated cards and sections */
+    [data-testid="stMetric"],
+    [data-testid="stExpander"],
+    [data-testid="stDataFrame"],
+    [data-testid="stTable"],
+    [data-testid="stCode"],
+    [data-testid="stVerticalBlockBorderWrapper"],
+    [data-testid="stForm"] {
+      border:2px solid #344054 !important;
+      border-radius:14px !important;
+      background:#ffffff !important;
+      box-shadow:0 2px 7px rgba(16,24,40,.07) !important;
+    }
+    [data-testid="stMetric"] {padding:17px 19px !important;}
+    [data-testid="stExpander"] {overflow:hidden;}
+    [data-testid="stExpander"] summary {background:#fff !important;}
+    /* Strong, dark text */
+    .stApp h1,.stApp h2,.stApp h3,.stApp h4,
+    .stApp p,.stApp li,.stApp label,.stApp small,
+    .stApp [data-testid="stMarkdownContainer"],
+    .stApp [data-testid="stMarkdownContainer"] *,
+    .stApp [data-testid="stCaptionContainer"],
+    .stApp [data-testid="stWidgetLabel"] *,
+    [data-testid="stMetricLabel"] *,
+    [data-testid="stMetricValue"] *,
+    [data-testid="stExpander"] summary,
+    [data-testid="stExpander"] summary * {
+      color:#101828 !important;
+      opacity:1 !important;
+    }
+    [data-testid="stMetricValue"] * {
+      color:#102a43 !important;
+      font-weight:850 !important;
+    }
+    /* Inputs and dropdowns: visible dark border */
+    [data-testid="stTextInput"] input,
+    [data-testid="stNumberInput"] input,
+    [data-testid="stDateInput"] input,
+    [data-testid="stSelectbox"] [role="combobox"],
+    [data-testid="stMultiSelect"] [role="combobox"],
+    [data-testid="stTextArea"] textarea {
+      background:#fff !important;
+      color:#101828 !important;
+      -webkit-text-fill-color:#101828 !important;
+      border:2px solid #475467 !important;
+      border-radius:9px !important;
+      box-shadow:none !important;
+      opacity:1 !important;
+    }
+    [data-testid="stTextInput"] input::placeholder,
+    [data-testid="stNumberInput"] input::placeholder,
+    [data-testid="stTextArea"] textarea::placeholder {
+      color:#667085 !important;
+      -webkit-text-fill-color:#667085 !important;
+      opacity:1 !important;
+    }
+    /* Primary Generate button and all action buttons */
+    .stButton > button,
+    .stDownloadButton > button,
+    [data-testid="stBaseButton-primary"] {
+      background:#1457c5 !important;
+      border:2px solid #0b2f70 !important;
+      border-radius:10px !important;
+      color:#fff !important;
+      -webkit-text-fill-color:#fff !important;
+      font-weight:800 !important;
+      opacity:1 !important;
+      min-height:44px !important;
+      box-shadow:0 2px 5px rgba(16,24,40,.18) !important;
+    }
+    .stButton > button *,
+    .stDownloadButton > button *,
+    [data-testid="stBaseButton-primary"] * {
+      color:#fff !important;
+      -webkit-text-fill-color:#fff !important;
+      opacity:1 !important;
+    }
+    .stButton > button:hover,
+    .stDownloadButton > button:hover {
+      background:#0b3f99 !important;
+      border-color:#071f4a !important;
+    }
+    .stButton > button[kind="secondary"] {
+      background:#fff !important;
+      border:2px solid #344054 !important;
+      color:#102a43 !important;
+      -webkit-text-fill-color:#102a43 !important;
+    }
+    /* Table text and separators */
+    [data-testid="stDataFrame"] * {
+      color:#101828 !important;
+    }
+    [data-testid="stDataFrame"] canvas {
+      border-color:#344054 !important;
+    }
+    hr {border-top:2px solid #c2cad5 !important;}
+    .lite-hero {
+      border:2px solid #344054 !important;
+    }
+    @media(max-width:700px) {
+      [data-testid="stMetric"],[data-testid="stExpander"],
+      [data-testid="stVerticalBlockBorderWrapper"] {
+        border-width:2px !important;
+      }
+    }
+
     </style>
     """,
     unsafe_allow_html=True,
