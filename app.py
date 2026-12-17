@@ -1294,29 +1294,6 @@ bridge_v2_pair_df, bridge_v2_df, bridge_v2_text = build_bridge_v2(
 )
 
 st.divider()
-st.subheader("🧭 Cadangan Laluan Bridge")
-route_result = choose_bridge_route(history, first, second, third, lookback=100)
-selected_route = route_result["route"]
-st.markdown(f"**Bridge Pilihan:** {selected_route}")
-if selected_route == "Bridge V1":
-    selected_numbers = bridge_df["No"].astype(str).tolist()
-    selected_text = bridge_text
-elif selected_route == "Bridge V2":
-    selected_numbers = bridge_v2_df["No"].astype(str).tolist()
-    selected_text = bridge_v2_text
-else:
-    selected_numbers = []
-    selected_text = ""
-
-if selected_numbers:
-    with st.expander(
-        f"Lihat nombor {selected_route} ({len(selected_numbers)})",
-        expanded=False,
-    ):
-        st.markdown(" / ".join(selected_numbers))
-        copy_button("📋 Copy", selected_text, "copy_lite_route")
-
-st.divider()
 st.subheader("🧪 Bridge V1 · Analisis Asas")
 st.caption(f"Jumlah pilihan unik: {len(bridge_df)}")
 copy_button("📋 Copy Bridge V1", bridge_text, "bridge_v1")
