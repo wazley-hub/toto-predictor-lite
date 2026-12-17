@@ -227,6 +227,85 @@ st.markdown(
       }
     }
 
+
+    /* V5: one unified, premium latest-results card */
+    .latest-result-card {
+      background:#ffffff;
+      border:2px solid #263445;
+      border-radius:18px;
+      overflow:hidden;
+      margin:0 0 1.15rem 0;
+      box-shadow:0 5px 18px rgba(16,24,40,.09);
+    }
+    .latest-result-heading {
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      padding:15px 20px;
+      background:#eaf2fc;
+      border-bottom:2px solid #344054;
+    }
+    .latest-result-heading strong {
+      color:#102a43;
+      font-size:1.08rem;
+      font-weight:850;
+      letter-spacing:-.01em;
+    }
+    .latest-result-date {
+      color:#344054;
+      font-size:.86rem;
+      font-weight:700;
+      white-space:nowrap;
+    }
+    .latest-result-grid {
+      display:grid;
+      grid-template-columns:1.05fr repeat(3,1fr);
+      gap:0;
+    }
+    .latest-result-item {
+      min-width:0;
+      padding:20px 18px 22px;
+      background:#fff;
+      border-right:1.5px solid #98a2b3;
+    }
+    .latest-result-item:last-child {border-right:0;}
+    .latest-result-label {
+      display:block;
+      color:#475467;
+      font-size:.78rem;
+      font-weight:800;
+      letter-spacing:.055em;
+      text-transform:uppercase;
+      margin-bottom:10px;
+    }
+    .latest-result-number {
+      display:block;
+      color:#102a43;
+      font-size:clamp(1.55rem,2.4vw,2.05rem);
+      line-height:1.12;
+      font-weight:900;
+      letter-spacing:.025em;
+      font-variant-numeric:tabular-nums;
+      white-space:nowrap;
+    }
+    .latest-result-item.is-draw {background:#f7f9fc;}
+    .latest-result-item.is-first {
+      background:#eef6ff;
+      box-shadow:inset 0 4px 0 #1769e0;
+    }
+    .latest-result-item.is-first .latest-result-number {color:#0754b8;}
+    .latest-result-item.is-second {box-shadow:inset 0 4px 0 #08a6b5;}
+    .latest-result-item.is-third {box-shadow:inset 0 4px 0 #64748b;}
+    @media(max-width:700px) {
+      .latest-result-heading {align-items:flex-start;flex-direction:column;gap:4px;padding:13px 15px;}
+      .latest-result-grid {grid-template-columns:repeat(2,minmax(0,1fr));}
+      .latest-result-item {padding:15px 13px;border-right:1px solid #98a2b3;border-bottom:1px solid #98a2b3;}
+      .latest-result-item:nth-child(2n) {border-right:0;}
+      .latest-result-item:nth-last-child(-n+2) {border-bottom:0;}
+      .latest-result-number {font-size:1.55rem;}
+    }
+
     </style>
     """,
     unsafe_allow_html=True,
@@ -1014,13 +1093,41 @@ except Exception as error:
     st.stop()
 
 latest = history.iloc[-1]
-st.subheader("📅 Keputusan Terkini")
-result_columns = st.columns(4)
-result_columns[0].metric("Draw No", str(latest["draw_no"]))
-result_columns[1].metric("1st Prize", pad4(latest["first"]))
-result_columns[2].metric("2nd Prize", pad4(latest["second"]))
-result_columns[3].metric("3rd Prize", pad4(latest["third"]))
-st.caption(f'Tarikh: {latest["draw_date"]}')
+draw_no_display = str(latest["draw_no"])
+first_display = pad4(latest["first"])
+second_display = pad4(latest["second"])
+third_display = pad4(latest["third"])
+date_display = str(latest["draw_date"])
+
+st.markdown(
+    f"""
+    <section class="latest-result-card">
+      <div class="latest-result-heading">
+        <strong>📅 KEPUTUSAN TERKINI</strong>
+        <span class="latest-result-date">Tarikh: {date_display}</span>
+      </div>
+      <div class="latest-result-grid">
+        <div class="latest-result-item is-draw">
+          <span class="latest-result-label">Draw No</span>
+          <span class="latest-result-number">{draw_no_display}</span>
+        </div>
+        <div class="latest-result-item is-first">
+          <span class="latest-result-label">1st Prize</span>
+          <span class="latest-result-number">{first_display}</span>
+        </div>
+        <div class="latest-result-item is-second">
+          <span class="latest-result-label">2nd Prize</span>
+          <span class="latest-result-number">{second_display}</span>
+        </div>
+        <div class="latest-result-item is-third">
+          <span class="latest-result-label">3rd Prize</span>
+          <span class="latest-result-number">{third_display}</span>
+        </div>
+      </div>
+    </section>
+    """,
+    unsafe_allow_html=True,
+)
 
 with st.expander("📝 Update Keputusan", expanded=False):
     update_password = st.text_input(
