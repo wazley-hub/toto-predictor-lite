@@ -383,6 +383,30 @@ st.markdown(
       outline:2px solid #8bbcff !important;
       outline-offset:2px !important;
     }
+
+    /* V22: neutral, understated Generate button and consistent left alignment */
+    div[data-testid="stButton"] {
+      display:flex !important;
+      justify-content:flex-start !important;
+      align-items:flex-start !important;
+      margin-left:0 !important;
+    }
+    div[data-testid="stButton"] > button {
+      background:#ffffff !important;
+      color:#243447 !important;
+      -webkit-text-fill-color:#243447 !important;
+      border:1.5px solid #64748b !important;
+      box-shadow:none !important;
+    }
+    div[data-testid="stButton"] > button * {
+      color:#243447 !important;
+      -webkit-text-fill-color:#243447 !important;
+    }
+    div[data-testid="stButton"] > button:hover {
+      background:#f3f6fa !important;
+      border-color:#334155 !important;
+      box-shadow:none !important;
+    }
     </style>
     """,
     unsafe_allow_html=True,
@@ -539,18 +563,20 @@ def copy_button(label, value, key):
     payload = json.dumps(str(value))
     components.html(
         f"""
-        <button onclick='navigator.clipboard.writeText({payload}).then(() => {{
-            const msg = document.getElementById("msg_{key}");
-            msg.innerText = "Disalin";
-            setTimeout(() => msg.innerText = "", 1500);
-        }})'
-        style="box-sizing:border-box;height:44px;min-height:44px;
-               border:2px solid #0b2f70;border-radius:10px;background:#1457c5;color:white;
-               padding:0 16px;font-family:inherit;font-size:15px;font-weight:700;line-height:1.2;
-               letter-spacing:0;box-shadow:0 2px 5px rgba(16,24,40,.18);cursor:pointer;">
-            {label}
-        </button>
-        <span id="msg_{key}" style="color:#15803d;font-size:14px;font-weight:600;margin-left:8px;"></span>
+        <div style="display:flex;justify-content:flex-start;align-items:center;width:100%;gap:8px;">
+          <button onclick='navigator.clipboard.writeText({payload}).then(() => {{
+              const msg = document.getElementById("msg_{key}");
+              msg.innerText = "Disalin";
+              setTimeout(() => msg.innerText = "", 1500);
+          }})'
+          style="box-sizing:border-box;height:44px;min-height:44px;
+                 border:1.5px solid #64748b;border-radius:10px;background:#ffffff;color:#243447;
+                 padding:0 16px;font-family:inherit;font-size:15px;font-weight:700;line-height:1.2;
+                 letter-spacing:0;box-shadow:none;cursor:pointer;">
+              {label}
+          </button>
+          <span id="msg_{key}" style="color:#15803d;font-size:14px;font-weight:600;"></span>
+        </div>
         """,
         height=58,
     )
@@ -1377,4 +1403,4 @@ st.markdown(
     f"**Pilihan L:** {' / '.join(l_choices) or 'Tiada'}  \n"
     f"**Carta 3D + Bridge:** {len(confirmed_df)}"
 )
-copy_button("📋 Copy Carta 3D", chart_text, "chart_3d")
+copy_button("Copy Carta 3D", chart_text, "chart_3d")
