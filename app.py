@@ -252,11 +252,28 @@ st.markdown(
       background:#eaf2fc;
       border-bottom:2px solid #344054;
     }
+    .latest-result-title-wrap {
+      display:flex;
+      align-items:center;
+      flex-wrap:wrap;
+      gap:10px;
+      min-width:0;
+    }
     .latest-result-heading strong {
       color:#102a43;
       font-size:1.08rem;
       font-weight:850;
       letter-spacing:-.01em;
+    }
+    .latest-result-drawno {
+      color:#344054;
+      background:#ffffff;
+      border:1px solid #cbd5e1;
+      border-radius:7px;
+      padding:3px 8px;
+      font-size:.78rem;
+      font-weight:750;
+      white-space:nowrap;
     }
     .latest-result-date {
       color:#344054;
@@ -266,7 +283,7 @@ st.markdown(
     }
     .latest-result-grid {
       display:grid;
-      grid-template-columns:1.05fr repeat(3,1fr);
+      grid-template-columns:repeat(3,minmax(0,1fr));
       gap:0;
     }
     .latest-result-item {
@@ -304,7 +321,8 @@ st.markdown(
     .latest-result-item.is-second {box-shadow:inset 0 4px 0 #08a6b5;}
     .latest-result-item.is-third {box-shadow:inset 0 4px 0 #64748b;}
     @media(max-width:700px) {
-      .latest-result-heading {align-items:flex-start;flex-direction:column;gap:4px;padding:13px 15px;}
+      .latest-result-heading {align-items:flex-start;flex-direction:row;flex-wrap:wrap;gap:7px;padding:13px 15px;}
+      .latest-result-title-wrap {gap:7px;}
       .latest-result-grid {grid-template-columns:repeat(2,minmax(0,1fr));}
       .latest-result-item {padding:15px 13px;border-right:1px solid #98a2b3;border-bottom:1px solid #98a2b3;}
       .latest-result-item:nth-child(2n) {border-right:0;}
@@ -1123,14 +1141,13 @@ st.markdown(
     f"""
     <section class="latest-result-card">
       <div class="latest-result-heading">
-        <strong>📅 KEPUTUSAN TERKINI</strong>
+        <div class="latest-result-title-wrap">
+          <strong>📅 KEPUTUSAN TERKINI</strong>
+          <span class="latest-result-drawno">Draw No: {draw_no_display}</span>
+        </div>
         <span class="latest-result-date">Tarikh: {date_display}</span>
       </div>
       <div class="latest-result-grid">
-        <div class="latest-result-item is-draw">
-          <span class="latest-result-label">Draw No</span>
-          <span class="latest-result-number">{draw_no_display}</span>
-        </div>
         <div class="latest-result-item is-first">
           <span class="latest-result-label">1st Prize</span>
           <span class="latest-result-number">{first_display}</span>
