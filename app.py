@@ -27,55 +27,56 @@ st.set_page_config(page_title="Toto Predictor", page_icon="🎯", layout="wide")
 st.markdown(
     """
     <style>
-    :root { --lite-bg:#080d1b; --lite-panel:#111a2e; --lite-panel2:#17233b;
-            --lite-line:rgba(148,163,184,.18); --lite-text:#e8eefc; --lite-muted:#9aabc8;
-            --lite-blue:#60a5fa; --lite-violet:#a78bfa; }
-    .stApp { background: radial-gradient(ellipse at 12% 0%, rgba(37,99,235,.18), transparent 34%),
-                         radial-gradient(ellipse at 88% 4%, rgba(124,58,237,.16), transparent 30%),
-                         var(--lite-bg); color:var(--lite-text); }
-    [data-testid="stHeader"] { background:rgba(8,13,27,.82); }
-    .block-container {padding-top:1.6rem; padding-bottom:4rem; max-width:1320px;}
-    h1,h2,h3 {letter-spacing:-.035em; color:#f4f7ff; font-weight:750;}
-    h1 {font-size:2.25rem !important;}
-    h2 {font-size:1.55rem !important; margin-top:.4rem;}
-    h3 {font-size:1.15rem !important;}
-    p, label, [data-testid="stCaptionContainer"] {color:var(--lite-muted);}
-    [data-testid="stMetric"] {background:linear-gradient(145deg,rgba(25,39,66,.96),rgba(15,24,42,.96));
-      border:1px solid var(--lite-line); border-radius:16px; padding:17px 18px; min-height:112px;
-      box-shadow:0 12px 30px rgba(0,0,0,.16); }
-    [data-testid="stMetricLabel"] {color:#9fb1d1 !important; font-size:.82rem;}
-    [data-testid="stMetricValue"] {color:#f5f8ff !important; font-weight:800;}
+    :root {--lite-ink:#172b4d; --lite-muted:#64748b; --lite-line:#e5eaf2;
+           --lite-blue:#1769e0; --lite-cyan:#08a6b5; --lite-bg:#f4f7fb;}
+    .stApp {background:linear-gradient(180deg,#f7faff 0%,#f2f6fb 100%); color:var(--lite-ink);}
+    [data-testid="stHeader"] {background:rgba(247,250,255,.96);}
+    [data-testid="stToolbar"] {right:1rem;}
+    .block-container {padding-top:3.2rem !important; padding-bottom:4rem; max-width:1320px;}
+    h1,h2,h3,h4 {color:var(--lite-ink) !important; letter-spacing:-.025em; font-weight:750;}
+    h1 {font-size:2.15rem !important;} h2 {font-size:1.5rem !important; margin-top:.45rem;}
+    h3 {font-size:1.12rem !important;}
+    p, label, [data-testid="stCaptionContainer"], [data-testid="stMarkdownContainer"] p {color:var(--lite-muted);}
+    [data-testid="stMetric"] {background:#fff; border:1px solid var(--lite-line); border-radius:17px;
+      padding:17px 19px; min-height:112px; box-shadow:0 5px 18px rgba(28,54,91,.055);}
+    [data-testid="stMetricLabel"] {color:#64748b !important; font-size:.82rem; font-weight:600;}
+    [data-testid="stMetricValue"] {color:#173b70 !important; font-weight:800;}
     [data-testid="stMetricDelta"] {font-size:.78rem;}
-    div[data-testid="stVerticalBlock"] > div:has(> div[data-testid="stExpander"]) {border-radius:15px;}
-    [data-testid="stExpander"] {background:rgba(17,26,46,.76); border:1px solid var(--lite-line); border-radius:14px;}
-    [data-testid="stExpander"] summary {color:#e7edfb; font-weight:650;}
-    .stButton > button, .stDownloadButton > button {border-radius:11px; border:1px solid rgba(96,165,250,.32);
-      background:linear-gradient(100deg,#2563eb,#6d4ce5); color:white; font-weight:700;
-      min-height:2.7rem; padding:.45rem 1.05rem; transition:all .18s ease;}
-    .stButton > button:hover, .stDownloadButton > button:hover {border-color:#93c5fd; color:white;
-      box-shadow:0 7px 22px rgba(59,130,246,.24); transform:translateY(-1px);}
-    .stButton > button[kind="secondary"] {background:#18243b; border:1px solid var(--lite-line);}
+    [data-testid="stExpander"] {background:#fff; border:1px solid var(--lite-line); border-radius:14px;
+      box-shadow:0 3px 12px rgba(28,54,91,.035);}
+    [data-testid="stExpander"] summary {color:var(--lite-ink); font-weight:650;}
+    .stButton > button, .stDownloadButton > button {border-radius:11px; border:1px solid #1769e0;
+      background:linear-gradient(100deg,#1769e0,#078eae); color:#fff; font-weight:700;
+      min-height:2.65rem; padding:.45rem 1.05rem; transition:all .18s ease;}
+    .stButton > button:hover, .stDownloadButton > button:hover {border-color:#0c559f; color:#fff;
+      box-shadow:0 7px 18px rgba(23,105,224,.18); transform:translateY(-1px);}
+    .stButton > button[kind="secondary"] {background:#fff; color:#1769e0; border:1px solid #cbd9eb;}
     [data-testid="stTextInput"] input, [data-testid="stNumberInput"] input,
-    [data-testid="stSelectbox"] div[data-baseweb="select"] > div {
-      background:#101a2d; color:#f1f5ff; border-color:#2b3b59; border-radius:10px;}
+    [data-testid="stSelectbox"] div[data-baseweb="select"] > div,
+    [data-testid="stDateInput"] input {background:#fff !important; color:#172b4d !important;
+      border-color:#d6dfeb !important; border-radius:10px;}
     [data-testid="stDataFrame"] {border:1px solid var(--lite-line); border-radius:12px; overflow:hidden;}
-    [data-testid="stCode"] {background:#0d1729; border:1px solid var(--lite-line); border-radius:12px;}
-    hr {border-color:rgba(148,163,184,.15); margin:1.6rem 0;}
+    [data-testid="stCode"] {background:#f8fafc; border:1px solid var(--lite-line); border-radius:12px;}
     [data-testid="stAlert"] {border-radius:12px;}
+    hr {border-color:#e4eaf2; margin:1.55rem 0;}
+    [data-testid="stSidebar"] {background:#fff; border-right:1px solid var(--lite-line);}
+    [data-testid="stSidebar"] * {color:var(--lite-ink);}
     #MainMenu, footer {visibility:hidden;}
-    .lite-hero {position:relative; overflow:hidden; padding:26px 30px; margin:0 0 24px;
-      border:1px solid rgba(129,156,218,.25); border-radius:22px;
-      background:linear-gradient(112deg,rgba(22,44,82,.98),rgba(38,35,88,.95) 58%,rgba(48,32,91,.92));
-      box-shadow:0 18px 50px rgba(0,0,0,.22);}
-    .lite-hero:after {content:""; position:absolute; width:260px; height:260px; right:-65px; top:-145px;
-      border-radius:50%; border:1px solid rgba(191,219,254,.16); box-shadow:0 0 0 28px rgba(191,219,254,.035),0 0 0 58px rgba(191,219,254,.025);}
-    .lite-eyebrow {font-size:.72rem; font-weight:800; letter-spacing:.19em; color:#a9c7ff; text-transform:uppercase;}
-    .lite-title {font-size:2rem; line-height:1.15; font-weight:850; color:#fff; margin:.35rem 0 .45rem;}
-    .lite-subtitle {font-size:.94rem; color:#c2d0ec; max-width:700px;}
+    .lite-hero {position:relative; overflow:hidden; padding:29px 32px; margin:0 0 27px;
+      border:1px solid #dce8f5; border-radius:22px;
+      background:linear-gradient(112deg,#ffffff 0%,#edf7ff 58%,#e9f8f8 100%);
+      box-shadow:0 10px 28px rgba(30,73,120,.075);}
+    .lite-hero:after {content:""; position:absolute; width:250px; height:250px; right:-62px; top:-145px;
+      border-radius:50%; border:1px solid rgba(23,105,224,.13);
+      box-shadow:0 0 0 28px rgba(23,105,224,.035),0 0 0 58px rgba(8,166,181,.025);}
+    .lite-eyebrow {font-size:.7rem; font-weight:800; letter-spacing:.18em; color:#087f9b; text-transform:uppercase;}
+    .lite-title {font-size:2.05rem; line-height:1.16; font-weight:850; color:#173b70; margin:.38rem 0 .48rem;}
+    .lite-subtitle {font-size:.94rem; color:#60738e; max-width:700px;}
     .lite-chip {display:inline-block; margin-top:15px; padding:6px 11px; border-radius:99px;
-      background:rgba(96,165,250,.13); border:1px solid rgba(147,197,253,.25); color:#dbeafe;
-      font-size:.72rem; font-weight:700; letter-spacing:.04em;}
-    @media(max-width:700px) {.block-container{padding:1rem .8rem 3rem}.lite-hero{padding:21px 19px}.lite-title{font-size:1.65rem}}
+      background:#e4f3ff; border:1px solid #c8e4fa; color:#1769a6;
+      font-size:.7rem; font-weight:750; letter-spacing:.04em;}
+    @media(max-width:700px) {.block-container{padding:2.4rem .8rem 3rem !important;}
+      .lite-hero{padding:22px 19px}.lite-title{font-size:1.65rem}}
     </style>
     """,
     unsafe_allow_html=True,
@@ -848,7 +849,7 @@ st.markdown(
     """
     <section class="lite-hero">
       <div class="lite-eyebrow">SMART NUMBER ANALYTICS</div>
-      <div class="lite-title">Toto Predictor <span style="color:#a5b4fc">Lite</span></div>
+      <div class="lite-title">Toto Predictor <span style="color:#08a6b5">Lite</span></div>
       <div class="lite-subtitle">Bridge Analysis • Pattern Exploration • Historical Backtest</div>
       <span class="lite-chip">● BRIDGE ANALYSIS SYSTEM</span>
     </section>
