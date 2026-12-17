@@ -108,8 +108,8 @@ st.markdown(
     [data-testid="stDataFrame"] {color:#172b4d !important;}
     [data-testid="stAlert"] * {color:#182433 !important;}
     [data-testid="stCode"] pre, [data-testid="stCode"] code {color:#182433 !important;}
-    @media(max-width:700px) {.block-container{padding:2.4rem .8rem 3rem !important;}
-      .lite-hero{padding:22px 19px}.lite-title{font-size:1.65rem}}
+    @media(max-width:700px) {.block-container{padding:4.5rem .8rem 3rem !important;}
+      .lite-hero{padding:22px 19px; margin-top:.25rem}.lite-title{font-size:1.65rem}}
 
     /* V4: stronger outlines and readable contrast across the whole app */
     :root {
