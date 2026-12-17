@@ -75,6 +75,39 @@ st.markdown(
     .lite-chip {display:inline-block; margin-top:15px; padding:6px 11px; border-radius:99px;
       background:#e4f3ff; border:1px solid #c8e4fa; color:#1769a6;
       font-size:.7rem; font-weight:750; letter-spacing:.04em;}
+    /* High-contrast readability overrides */
+    .stApp, .stApp [data-testid="stAppViewContainer"],
+    .stApp [data-testid="stMain"] {color:#101828 !important;}
+    .stApp p, .stApp li, .stApp label, .stApp small,
+    .stApp [data-testid="stMarkdownContainer"],
+    .stApp [data-testid="stMarkdownContainer"] p,
+    .stApp [data-testid="stCaptionContainer"],
+    .stApp [data-testid="stWidgetLabel"] p,
+    .stApp [data-testid="stExpander"] summary,
+    .stApp [data-testid="stDataFrame"] * {color:#182433 !important;}
+    .stApp h1, .stApp h2, .stApp h3, .stApp h4,
+    .stApp [data-testid="stSubheader"] {color:#102a43 !important;}
+    [data-testid="stMetricLabel"] * {color:#334155 !important; opacity:1 !important;}
+    [data-testid="stMetricValue"] *, [data-testid="stMetricValue"] {
+      color:#102a43 !important; opacity:1 !important; font-weight:850 !important;}
+    [data-testid="stTextInput"] input, [data-testid="stNumberInput"] input,
+    [data-testid="stDateInput"] input {color:#101828 !important; -webkit-text-fill-color:#101828 !important;
+      font-weight:650 !important; caret-color:#1769e0 !important;}
+    [data-testid="stSelectbox"] *, [data-testid="stMultiSelect"] * {
+      color:#172b4d !important;}
+    .stButton > button, .stDownloadButton > button,
+    [data-testid="stBaseButton-primary"],
+    [data-testid="stBaseButton-primary"] * {
+      color:#ffffff !important; -webkit-text-fill-color:#ffffff !important;
+      font-weight:800 !important; opacity:1 !important;}
+    .stButton > button[kind="secondary"],
+    .stButton > button[kind="secondary"] * {
+      color:#124b91 !important; -webkit-text-fill-color:#124b91 !important;}
+    [data-testid="stExpander"] summary *,
+    [data-testid="stExpander"] summary svg {color:#172b4d !important; fill:#172b4d !important;}
+    [data-testid="stDataFrame"] {color:#172b4d !important;}
+    [data-testid="stAlert"] * {color:#182433 !important;}
+    [data-testid="stCode"] pre, [data-testid="stCode"] code {color:#182433 !important;}
     @media(max-width:700px) {.block-container{padding:2.4rem .8rem 3rem !important;}
       .lite-hero{padding:22px 19px}.lite-title{font-size:1.65rem}}
     </style>
