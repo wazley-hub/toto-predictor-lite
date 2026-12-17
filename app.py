@@ -996,10 +996,12 @@ def render_pair_selection(priority_df, first, second, third):
             v1_copy,
             f"unified_pair_v1_{selected_pair}",
         )
+        # Paparkan nombor sahaja; metadata Pair/Family/Route tidak diperlukan di sini.
         st.dataframe(
-            v1_df.drop(columns=["Family", "Route"], errors="ignore"),
+            v1_df[["No"]],
             hide_index=True,
             use_container_width=True,
+            height=min(440, 38 * (len(v1_df) + 1)),
         )
     with v2_tab:
         copy_button(
@@ -1007,10 +1009,12 @@ def render_pair_selection(priority_df, first, second, third):
             v2_copy,
             f"unified_pair_v2_{selected_pair}",
         )
+        # Paparkan nombor sahaja supaya jadual ringkas dan mudah dibaca.
         st.dataframe(
-            v2_df,
+            v2_df[["No"]],
             hide_index=True,
             use_container_width=True,
+            height=min(440, 38 * (len(v2_df) + 1)),
         )
 
 
