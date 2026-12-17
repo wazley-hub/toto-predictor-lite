@@ -946,52 +946,72 @@ def build_pair_numbers_v2(pair, first, second, third):
     return frame, "\n".join(lines)
 
 
-def render_pair_selection(priority_df, first, second, third, version):
-    st.subheader(f"🧭 Pilihan Pair {version}")
+def render_pair_selection(priority_df, first, second, third):
+    """Paparan pair ringkas: satu pilihan pair, dua tab untuk Bridge V1/V2."""
+    st.subheader("🧭 Pilihan Pair Bridge V1 & V2")
     st.caption(
-        f"Buka pair yang dikehendaki untuk melihat dan menyalin nombor "
-        f"{version} bagi pair itu sahaja."
+        "Pilih satu pair daripada senarai. Nombor Bridge V1 dan V2 "
+        "dipaparkan dalam tab berasingan tanpa senarai expander yang panjang."
     )
-    ranking = " / ".join(dict.fromkeys(
-        str(row["Current Pair"]).zfill(2)[-2:]
-        for _, row in priority_df.iterrows()
-    ))
-    st.markdown(f"**Pair semasa:** {ranking}")
 
-    shown = set()
-    for _, audit_row in priority_df.iterrows():
-        pair = str(audit_row["Current Pair"]).zfill(2)[-2:]
-        if pair in shown:
-            continue
-        shown.add(pair)
-        same_pair = priority_df[
-            priority_df["Current Pair"].astype(str).str.zfill(2) == pair
-        ]
-        source_text = " / ".join(
-            f'{row["Source"]} {row["Pair Position"]}'
-            for _, row in same_pair.iterrows()
+    pairs = list(dict.fromkeys(
+        str(value).zfill(2)[-2:]
+        for value in priority_df["Current Pair"].tolist()
+    ))
+    if not pairs:
+        st.info("Tiada pair untuk dipaparkan.")
+        return
+
+    selected_pair = st.selectbox(
+        "Pilih Pair",
+        options=pairs,
+        format_func=lambda pair: f"PAIR {pair}",
+        key="unified_pair_selection",
+    )
+    same_pair = priority_df[
+        priority_df["Current Pair"].astype(str).str.zfill(2).str[-2:]
+        == selected_pair
+    ]
+    source_text = " / ".join(
+        f'{row["Source"]} {row["Pair Position"]}'
+        for _, row in same_pair.iterrows()
+    )
+    st.caption(f"Sumber pair: {source_text}")
+
+    v1_row = same_pair.iloc[0]
+    v1_df, v1_copy = build_pair_numbers(
+        selected_pair, v1_row, first, second, third
+    )
+    v2_df, v2_copy = build_pair_numbers_v2(
+        selected_pair, first, second, third
+    )
+
+    v1_tab, v2_tab = st.tabs([
+        f"Bridge V1 · {len(v1_df)} pilihan",
+        f"Bridge V2 · {len(v2_df)} pilihan",
+    ])
+    with v1_tab:
+        copy_button(
+            f"📋 Copy Pair {selected_pair} · V1",
+            v1_copy,
+            f"unified_pair_v1_{selected_pair}",
         )
-        if version == "Bridge V1":
-            numbers_df, copy_text = build_pair_numbers(
-                pair, audit_row, first, second, third
-            )
-            copy_key = f"pair_v1_{pair}"
-        else:
-            numbers_df, copy_text = build_pair_numbers_v2(
-                pair, first, second, third
-            )
-            copy_key = f"pair_v2_{pair}"
-        with st.expander(
-            f"Pair {pair} — {len(numbers_df)} pilihan", expanded=False
-        ):
-            st.caption(f"Sumber: {source_text}")
-            copy_button(f"📋 Copy Pair {pair}", copy_text, copy_key)
-            st.markdown(f"**{version} — {len(numbers_df)} pilihan unik**")
-            st.dataframe(
-                numbers_df.drop(columns=["Family", "Route"], errors="ignore"),
-                hide_index=True,
-                use_container_width=True,
-            )
+        st.dataframe(
+            v1_df.drop(columns=["Family", "Route"], errors="ignore"),
+            hide_index=True,
+            use_container_width=True,
+        )
+    with v2_tab:
+        copy_button(
+            f"📋 Copy Pair {selected_pair} · V2",
+            v2_copy,
+            f"unified_pair_v2_{selected_pair}",
+        )
+        st.dataframe(
+            v2_df,
+            hide_index=True,
+            use_container_width=True,
+        )
 
 
 def build_chart_3d(first, second, third, bridge_v1_df, bridge_v2_df):
@@ -1316,7 +1336,7 @@ with st.expander("Lihat Detail Bridge V1", expanded=False):
         use_container_width=True,
     )
 
-render_pair_selection(priority_df, first, second, third, "Bridge V1")
+render_pair_selection(priority_df, first, second, third)
 
 st.divider()
 st.subheader("🧪 Bridge V2 · Analisis Lanjutan")
@@ -1339,7 +1359,7 @@ with st.expander("Lihat Detail Bridge V2", expanded=False):
     st.markdown("**Senarai Bridge**")
     st.dataframe(bridge_v2_df, hide_index=True, use_container_width=True)
 
-render_pair_selection(priority_df, first, second, third, "Bridge V2")
+
 
 st.divider()
 st.subheader("🧩 Visualisasi Carta 3D")
