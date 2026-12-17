@@ -987,7 +987,7 @@ def render_pair_selection(priority_df, first, second, third):
         for index, number in enumerate(numbers):
             # Tiga nombor terawal diberi penekanan seperti contoh Rumah A.
             if index < 3:
-                style = "background:#071a33;color:#ffffff;border:1px solid #071a33;"
+                style = "background:#222222;color:#ffffff;border:1px solid #222222;"
             else:
                 style = "background:#e8efff;color:#102f68;border:1px solid #a9bce3;"
             chips.append(
