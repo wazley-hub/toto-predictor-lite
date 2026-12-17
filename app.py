@@ -27,7 +27,7 @@ st.set_page_config(page_title="Toto Predictor", page_icon="🎯", layout="wide")
 st.markdown(
     """
     <style>
-    :root {--lite-ink:#172b4d; --lite-muted:#64748b; --lite-line:#e5eaf2;
+    :root {--lite-ink:#172b4d; --lite-muted:#64748b; --lite-line:#334155;
            --lite-blue:#1769e0; --lite-cyan:#08a6b5; --lite-bg:#f4f7fb;}
     .stApp {background:linear-gradient(180deg,#f7faff 0%,#f2f6fb 100%); color:var(--lite-ink);}
     [data-testid="stHeader"] {background:rgba(247,250,255,.96);}
@@ -37,12 +37,12 @@ st.markdown(
     h1 {font-size:2.15rem !important;} h2 {font-size:1.5rem !important; margin-top:.45rem;}
     h3 {font-size:1.12rem !important;}
     p, label, [data-testid="stCaptionContainer"], [data-testid="stMarkdownContainer"] p {color:var(--lite-muted);}
-    [data-testid="stMetric"] {background:#fff; border:1px solid var(--lite-line); border-radius:17px;
+    [data-testid="stMetric"] {background:#fff; border:2px solid #263445; border-radius:17px;
       padding:17px 19px; min-height:112px; box-shadow:0 5px 18px rgba(28,54,91,.055);}
     [data-testid="stMetricLabel"] {color:#64748b !important; font-size:.82rem; font-weight:600;}
     [data-testid="stMetricValue"] {color:#173b70 !important; font-weight:800;}
     [data-testid="stMetricDelta"] {font-size:.78rem;}
-    [data-testid="stExpander"] {background:#fff; border:1px solid var(--lite-line); border-radius:14px;
+    [data-testid="stExpander"] {background:#fff; border:1.5px solid #475569; border-radius:14px;
       box-shadow:0 3px 12px rgba(28,54,91,.035);}
     [data-testid="stExpander"] summary {color:var(--lite-ink); font-weight:650;}
     .stButton > button, .stDownloadButton > button {border-radius:11px; border:1px solid #1769e0;
@@ -55,8 +55,8 @@ st.markdown(
     [data-testid="stSelectbox"] div[data-baseweb="select"] > div,
     [data-testid="stDateInput"] input {background:#fff !important; color:#172b4d !important;
       border-color:#d6dfeb !important; border-radius:10px;}
-    [data-testid="stDataFrame"] {border:1px solid var(--lite-line); border-radius:12px; overflow:hidden;}
-    [data-testid="stCode"] {background:#f8fafc; border:1px solid var(--lite-line); border-radius:12px;}
+    [data-testid="stDataFrame"] {border:1.5px solid #475569; border-radius:12px; overflow:hidden;}
+    [data-testid="stCode"] {background:#f8fafc; border:1.5px solid #475569; border-radius:12px;}
     [data-testid="stAlert"] {border-radius:12px;}
     hr {border-color:#e4eaf2; margin:1.55rem 0;}
     [data-testid="stSidebar"] {background:#fff; border-right:1px solid var(--lite-line);}
