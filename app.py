@@ -12,28 +12,39 @@ import streamlit.components.v1 as components
 
 
 def render_backtest_table(frame):
-    """Paparkan jadual terus dalam kandungan expander, tanpa widget kedua."""
-    table_html = frame.to_html(
-        index=False,
-        border=0,
-        escape=True,
-        classes="lite-backtest-inline-table",
+    """Paparkan kandungan jadual sebagai baris biasa dalam expander."""
+    if frame is None or frame.empty:
+        st.caption("Tiada data untuk dipaparkan.")
+        return
+
+    columns = list(frame.columns)
+    column_count = max(1, len(columns))
+    grid_style = (
+        f"display:grid;grid-template-columns:repeat({column_count},minmax(0,1fr));"
+        "gap:0;width:100%;"
     )
+    header_cells = "".join(
+        '<div style="padding:8px 6px;font-weight:700;color:#263445;'
+        'border-bottom:1px solid #d8e0e8;min-width:0;overflow-wrap:anywhere;">'
+        f"{str(column)}</div>"
+        for column in columns
+    )
+    rows = []
+    for values in frame.itertuples(index=False, name=None):
+        cells = "".join(
+            '<div style="padding:8px 6px;color:#344054;min-width:0;'
+            'overflow-wrap:anywhere;border-bottom:1px solid #edf0f3;">'
+            f"{str(value) if pd.notna(value) else ''}</div>"
+            for value in values
+        )
+        rows.append(f'<div style="{grid_style}">{cells}</div>')
+
     html = (
-        '<style>'
-        '.lite-backtest-inline-table{width:100%;border-collapse:collapse;'
-        'background:transparent;font-size:14px;margin:4px 0 8px 0;}'
-        '.lite-backtest-inline-table th{text-align:left;font-weight:700;'
-        'color:#263445;background:#f1f5f9;padding:9px 10px;'
-        'border-bottom:1px solid #d8e0e8;white-space:nowrap;}'
-        '.lite-backtest-inline-table td{text-align:left;color:#344054;'
-        'padding:8px 10px;border-bottom:1px solid #e8edf2;'
-        'background:transparent;vertical-align:top;}'
-        '.lite-backtest-inline-table tr:last-child td{border-bottom:0;}'
-        '</style>'
-        + table_html
+        '<div style="width:100%;margin:0;padding:0;background:transparent;">'
+        f'<div style="{grid_style}">{header_cells}</div>'
+        + "".join(rows)
+        + "</div>"
     )
-    # Tiada iframe, dataframe widget atau panel tambahan.
     st.markdown(html, unsafe_allow_html=True)
 
 from ranking_engine import (
