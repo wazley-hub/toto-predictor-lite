@@ -1285,7 +1285,6 @@ st.markdown(
       background:transparent !important;
       margin-top:8px !important;
     }
-    /* V34: keep each table visually inside its own expander body */
     .st-key-lite_backtest_panels [data-testid="stExpander"] [data-testid="stVerticalBlockBorderWrapper"],
     .st-key-lite_backtest_panels [data-testid="stExpander"] [data-testid="stDataFrame"],
     .st-key-lite_backtest_panels [data-testid="stExpander"] [data-testid="stTable"],
