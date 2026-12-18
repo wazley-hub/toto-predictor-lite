@@ -1285,6 +1285,21 @@ st.markdown(
       background:transparent !important;
       margin-top:8px !important;
     }
+    /* V34: keep each table visually inside its own expander body */
+    .st-key-lite_backtest_panels [data-testid="stExpander"] [data-testid="stVerticalBlockBorderWrapper"],
+    .st-key-lite_backtest_panels [data-testid="stExpander"] [data-testid="stDataFrame"],
+    .st-key-lite_backtest_panels [data-testid="stExpander"] [data-testid="stTable"],
+    .st-key-lite_backtest_panels [data-testid="stExpander"] [data-testid="stElementContainer"] {
+      border:0 !important;
+      outline:0 !important;
+      box-shadow:none !important;
+      background:transparent !important;
+      border-radius:0 !important;
+    }
+    .st-key-lite_backtest_panels [data-testid="stExpander"] [data-testid="stDataFrame"] {
+      padding:0 !important;
+      margin:0 !important;
+    }
 
     /* V13: clean white page background */
     /* V5: one unified, premium latest-results card */
