@@ -2511,22 +2511,10 @@ _render_lite_number_list(
     "d3_top10_lite",
 )
 
-# Paparan analisis Bridge V1/V2 terperinci dibuang untuk ringkaskan UI.
-# Data Bridge masih dijana kerana digunakan oleh carta 3D dan analisis lain.
+# Paparan analisis Bridge V1/V2 terperinci dan Visualisasi Carta 3D
+# tidak dipaparkan untuk memastikan antaramuka lebih ringkas.
+# Pengiraan dan pemilihan Pair Bridge dikekalkan.
 render_pair_selection(priority_df, first, second, third)
-
-
-st.subheader("🧩 Visualisasi Carta 3D")
-chart_text, chart_rows, vertical, l_choices, confirmed_df = build_chart_3d(
-    first, second, third, bridge_df, bridge_v2_df
-)
-st.code("\n".join(chart_rows), language=None)
-st.markdown(
-    f"**Pilihan Menegak:** {' / '.join(vertical) or 'Tiada'}  \n"
-    f"**Pilihan L:** {' / '.join(l_choices) or 'Tiada'}  \n"
-    f"**Carta 3D + Bridge:** {len(confirmed_df)}"
-)
-copy_button("Copy Carta 3D", chart_text, "chart_3d")
 
 
 
