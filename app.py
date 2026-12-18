@@ -1087,19 +1087,6 @@ st.markdown(
     [data-testid="stSidebar"] {background:#fff; border-right:1px solid var(--lite-line);}
     [data-testid="stSidebar"] * {color:var(--lite-ink);}
     #MainMenu, footer {visibility:hidden;}
-    .lite-hero {position:relative; overflow:hidden; padding:29px 32px; margin:0 0 27px;
-      border:1px solid #dce8f5; border-radius:22px;
-      background:linear-gradient(112deg,#ffffff 0%,#edf7ff 58%,#e9f8f8 100%);
-      box-shadow:0 10px 28px rgba(30,73,120,.075);}
-    .lite-hero:after {content:""; position:absolute; width:250px; height:250px; right:-62px; top:-145px;
-      border-radius:50%; border:1px solid rgba(23,105,224,.13);
-      box-shadow:0 0 0 28px rgba(23,105,224,.035),0 0 0 58px rgba(8,166,181,.025);}
-    .lite-eyebrow {font-size:.7rem; font-weight:800; letter-spacing:.18em; color:#087f9b; text-transform:uppercase;}
-    .lite-title {font-size:2.05rem; line-height:1.16; font-weight:850; color:#173b70; margin:.38rem 0 .48rem;}
-    .lite-subtitle {font-size:.94rem; color:#60738e; max-width:700px;}
-    .lite-chip {display:inline-block; margin-top:15px; padding:6px 11px; border-radius:99px;
-      background:#e4f3ff; border:1px solid #c8e4fa; color:#1769a6;
-      font-size:.7rem; font-weight:750; letter-spacing:.04em;}
     /* High-contrast readability overrides */
     .stApp, .stApp [data-testid="stAppViewContainer"],
     .stApp [data-testid="stMain"] {color:#101828 !important;}
@@ -1247,9 +1234,6 @@ st.markdown(
       border-color:#344054 !important;
     }
     hr {border-top:2px solid #c2cad5 !important;}
-    .lite-hero {
-      border:2px solid #344054 !important;
-    }
     @media(max-width:700px) {
       [data-testid="stMetric"],[data-testid="stExpander"],
       [data-testid="stVerticalBlockBorderWrapper"] {
@@ -2233,18 +2217,6 @@ def build_chart_3d(first, second, third, bridge_v1_df, bridge_v2_df):
     )
     return text, chart_rows, vertical, l_choices, confirmed_df
 
-
-st.markdown(
-    """
-    <section class="lite-hero">
-      <div class="lite-eyebrow">SMART NUMBER ANALYTICS</div>
-      <div class="lite-title">Toto Predictor <span style="color:#08a6b5">Lite</span></div>
-      <div class="lite-subtitle">Bridge Analysis • Pattern Exploration • Historical Backtest</div>
-      <span class="lite-chip">● BRIDGE ANALYSIS SYSTEM</span>
-    </section>
-    """,
-    unsafe_allow_html=True,
-)
 
 try:
     history, data_source = load_history()
