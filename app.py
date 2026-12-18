@@ -1439,6 +1439,23 @@ st.markdown(
       border-color:#334155 !important;
       box-shadow:none !important;
     }
+    /* V31: neutral Download Backtest Excel button, matching Generate */
+    div[data-testid="stDownloadButton"] > button {
+      background:#ffffff !important;
+      color:#243447 !important;
+      -webkit-text-fill-color:#243447 !important;
+      border:1.5px solid #64748b !important;
+      box-shadow:none !important;
+    }
+    div[data-testid="stDownloadButton"] > button * {
+      color:#243447 !important;
+      -webkit-text-fill-color:#243447 !important;
+    }
+    div[data-testid="stDownloadButton"] > button:hover {
+      background:#f3f6fa !important;
+      border-color:#334155 !important;
+      box-shadow:none !important;
+    }
     </style>
     """,
     unsafe_allow_html=True,
@@ -2382,7 +2399,7 @@ with st.expander("🧪 Backtest Bridge V1 + V2", expanded=False):
                 height=360,
             )
         st.download_button(
-            "📥 Download Backtest Excel",
+            "Download Backtest Excel",
             data=backtest_result["excel"],
             file_name=(
                 f"Toto_Predictor_Lite_Backtest_"
