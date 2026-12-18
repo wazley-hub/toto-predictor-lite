@@ -1258,6 +1258,34 @@ st.markdown(
     }
 
 
+
+    /* V32: flatten the three backtest panels inside the main Backtest card */
+    .st-key-lite_backtest_panels [data-testid="stExpander"] {
+      border:0 !important;
+      border-radius:0 !important;
+      box-shadow:none !important;
+      background:transparent !important;
+      overflow:visible !important;
+    }
+    .st-key-lite_backtest_panels [data-testid="stExpander"] summary {
+      background:#f8fafc !important;
+      border:0 !important;
+      border-bottom:1px solid #e2e8f0 !important;
+      border-radius:0 !important;
+      padding:13px 8px !important;
+    }
+    .st-key-lite_backtest_panels [data-testid="stDataFrame"],
+    .st-key-lite_backtest_panels [data-testid="stDataFrame"] canvas {
+      border:0 !important;
+      outline:0 !important;
+      box-shadow:none !important;
+      border-radius:0 !important;
+    }
+    .st-key-lite_backtest_panels [data-testid="stDataFrame"] {
+      background:transparent !important;
+      margin-top:8px !important;
+    }
+
     /* V13: clean white page background */
     /* V5: one unified, premium latest-results card */
     .latest-result-card {
@@ -2378,26 +2406,27 @@ with st.expander("🧪 Backtest Bridge V1 + V2", expanded=False):
             ].iloc[0]
         )
         st.success(f"Backtest selesai: {completed} draw lengkap diuji.")
-        with st.expander("Lihat Summary", expanded=False):
-            st.dataframe(
-                backtest_result["summary"],
-                hide_index=True,
-                use_container_width=True,
-            )
-        with st.expander("Lihat Quick Review", expanded=False):
-            st.dataframe(
-                backtest_result["quick"],
-                hide_index=True,
-                use_container_width=True,
-                height=360,
-            )
-        with st.expander("Lihat Detail", expanded=False):
-            st.dataframe(
-                backtest_result["detail"],
-                hide_index=True,
-                use_container_width=True,
-                height=360,
-            )
+        with st.container(key="lite_backtest_panels"):
+            with st.expander("Lihat Summary", expanded=False):
+                st.dataframe(
+                    backtest_result["summary"],
+                    hide_index=True,
+                    use_container_width=True,
+                )
+            with st.expander("Lihat Quick Review", expanded=False):
+                st.dataframe(
+                    backtest_result["quick"],
+                    hide_index=True,
+                    use_container_width=True,
+                    height=360,
+                )
+            with st.expander("Lihat Detail", expanded=False):
+                st.dataframe(
+                    backtest_result["detail"],
+                    hide_index=True,
+                    use_container_width=True,
+                    height=360,
+                )
         st.download_button(
             "Download Backtest Excel",
             data=backtest_result["excel"],
