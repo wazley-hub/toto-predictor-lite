@@ -1242,6 +1242,22 @@ st.markdown(
     }
 
 
+    /* V30: one clean outline per expander; remove nested frames/tables */
+    [data-testid="stExpander"] [data-testid="stDataFrame"],
+    [data-testid="stExpander"] [data-testid="stTable"],
+    [data-testid="stExpander"] [data-testid="stCode"],
+    [data-testid="stExpander"] [data-testid="stVerticalBlockBorderWrapper"],
+    [data-testid="stExpander"] [data-testid="stForm"] {
+      border:0 !important;
+      box-shadow:none !important;
+      border-radius:0 !important;
+      background:transparent !important;
+    }
+    [data-testid="stExpander"] [data-testid="stDataFrame"] {
+      overflow:visible !important;
+    }
+
+
     /* V13: clean white page background */
     /* V5: one unified, premium latest-results card */
     .latest-result-card {
