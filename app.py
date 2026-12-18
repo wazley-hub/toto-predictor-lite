@@ -10,6 +10,32 @@ import requests
 import streamlit as st
 import streamlit.components.v1 as components
 
+
+def render_backtest_table(frame):
+    """Paparkan jadual terus dalam kandungan expander, tanpa widget kedua."""
+    table_html = frame.to_html(
+        index=False,
+        border=0,
+        escape=True,
+        classes="lite-backtest-inline-table",
+    )
+    html = (
+        '<style>'
+        '.lite-backtest-inline-table{width:100%;border-collapse:collapse;'
+        'background:transparent;font-size:14px;margin:4px 0 8px 0;}'
+        '.lite-backtest-inline-table th{text-align:left;font-weight:700;'
+        'color:#263445;background:#f1f5f9;padding:9px 10px;'
+        'border-bottom:1px solid #d8e0e8;white-space:nowrap;}'
+        '.lite-backtest-inline-table td{text-align:left;color:#344054;'
+        'padding:8px 10px;border-bottom:1px solid #e8edf2;'
+        'background:transparent;vertical-align:top;}'
+        '.lite-backtest-inline-table tr:last-child td{border-bottom:0;}'
+        '</style>'
+        + table_html
+    )
+    # Tiada iframe, dataframe widget atau panel tambahan.
+    st.markdown(html, unsafe_allow_html=True)
+
 from ranking_engine import (
     family_recency,
     rank_candidates_consensus,
@@ -2422,25 +2448,11 @@ with st.expander("🧪 Backtest Bridge V1 + V2", expanded=False):
         st.success(f"Backtest selesai: {completed} draw lengkap diuji.")
         with st.container(key="lite_backtest_panels"):
             with st.expander("Lihat Summary", expanded=False):
-                st.dataframe(
-                    backtest_result["summary"],
-                    hide_index=True,
-                    use_container_width=True,
-                )
+                render_backtest_table(backtest_result["summary"])
             with st.expander("Lihat Quick Review", expanded=False):
-                st.dataframe(
-                    backtest_result["quick"],
-                    hide_index=True,
-                    use_container_width=True,
-                    height=360,
-                )
+                render_backtest_table(backtest_result["quick"])
             with st.expander("Lihat Detail", expanded=False):
-                st.dataframe(
-                    backtest_result["detail"],
-                    hide_index=True,
-                    use_container_width=True,
-                    height=360,
-                )
+                render_backtest_table(backtest_result["detail"])
         st.download_button(
             "Download Backtest Excel",
             data=backtest_result["excel"],
