@@ -2476,9 +2476,10 @@ def _render_lite_number_list(title, values, key):
         return
     chips = []
     for index, value in enumerate(values):
-        bg = "#102f69" if index < 3 else "#e8eefb"
-        fg = "#ffffff" if index < 3 else "#17345f"
-        border = "#102f69" if index < 3 else "#b8c9e8"
+        # Semua nombor menggunakan latar cerah supaya tulisan jelas pada telefon.
+        bg = "#f4f6f8"
+        fg = "#172b4d"
+        border = "#98a2b3"
         chips.append(
             f'<span style="display:inline-flex;align-items:center;justify-content:center;'
             f'min-width:78px;height:44px;padding:0 13px;box-sizing:border-box;'
