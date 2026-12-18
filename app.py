@@ -1,5 +1,6 @@
 import base64
 from collections import Counter
+from itertools import combinations
 from datetime import datetime
 from io import BytesIO
 from pathlib import Path
@@ -8,6 +9,1030 @@ import pandas as pd
 import requests
 import streamlit as st
 import streamlit.components.v1 as components
+
+from ranking_engine import (
+    family_recency,
+    rank_candidates_consensus,
+    rank_three_digit,
+    recent_family_keys,
+    route_lift,
+    three_digit_net,
+)
+
+
+def _pad4(value):
+    text = str(value).strip()
+    if text.endswith(".0"):
+        text = text[:-2]
+    return "".join(char for char in text if char.isdigit()).zfill(4)[-4:]
+
+
+def _key4(value):
+    return "".join(sorted(_pad4(value)))
+
+
+def _pair_key(value):
+    return "".join(sorted(str(value).zfill(2)[-2:]))
+
+
+@st.cache_data(show_spinner=False)
+def build_2d_missing_first_digit_engine(
+    history, first, second, third, bridge_v1_df, bridge_v2_df, lookback=100
+):
+    """2D hadiah kedua + missing + satu digit hadiah pertama."""
+    second_positions = list(combinations(range(4), 2))
+    first_positions = range(4)
+    frame = history.reset_index(drop=True) if history is not None else pd.DataFrame()
+    start = max(0, len(frame) - int(lookback) - 1)
+    stop = max(0, len(frame) - 1)
+    route_hits = Counter()
+    second_draw_hits = Counter()
+    first_draw_hits = Counter()
+    transitions = 0
+
+    for index in range(start, stop):
+        source_first = _pad4(frame.iloc[index]["first"])
+        source_second = _pad4(frame.iloc[index]["second"])
+        source_top3 = [
+            _pad4(frame.iloc[index][column])
+            for column in ("first", "second", "third")
+        ]
+        missing_digits = sorted(set("0123456789") - set("".join(source_top3)))
+        targets = {
+            _key4(frame.iloc[index + 1][column])
+            for column in ("first", "second", "third")
+        }
+        second_hit_now = set()
+        first_hit_now = set()
+        for left, right in second_positions:
+            second_label = f"{left + 1}+{right + 1}"
+            duo = source_second[left] + source_second[right]
+            for first_index in first_positions:
+                hit = any(
+                    _key4(f"{duo}{missing}{source_first[first_index]}") in targets
+                    for missing in missing_digits
+                )
+                if hit:
+                    route_hits[(second_label, first_index + 1)] += 1
+                    second_hit_now.add(second_label)
+                    first_hit_now.add(first_index + 1)
+        for label in second_hit_now:
+            second_draw_hits[label] += 1
+        for position in first_hit_now:
+            first_draw_hits[position] += 1
+        transitions += 1
+
+    second_audit = pd.DataFrame([
+        {
+            "Kedudukan 2D": f"{left + 1}+{right + 1}",
+            "Hit Draw": second_draw_hits[f"{left + 1}+{right + 1}"],
+            "Draw Diuji": transitions,
+            "Hit Rate %": round(
+                second_draw_hits[f"{left + 1}+{right + 1}"] / transitions * 100, 1
+            ) if transitions else 0,
+        }
+        for left, right in second_positions
+    ]).sort_values(["Hit Draw", "Kedudukan 2D"], ascending=[False, True]).reset_index(drop=True)
+
+    first_audit = pd.DataFrame([
+        {
+            "Kedudukan Digit 1st": position,
+            "Hit Draw": first_draw_hits[position],
+            "Draw Diuji": transitions,
+            "Hit Rate %": round(first_draw_hits[position] / transitions * 100, 1)
+            if transitions else 0,
+        }
+        for position in range(1, 5)
+    ]).sort_values(
+        ["Hit Draw", "Kedudukan Digit 1st"], ascending=[False, True]
+    ).reset_index(drop=True)
+
+    joint_audit = pd.DataFrame([
+        {
+            "Kedudukan 2D": f"{left + 1}+{right + 1}",
+            "Kedudukan Digit 1st": first_position,
+            "Hit Draw": route_hits[(f"{left + 1}+{right + 1}", first_position)],
+            "Draw Diuji": transitions,
+            "Hit Rate %": round(
+                route_hits[(f"{left + 1}+{right + 1}", first_position)]
+                / transitions * 100, 1
+            ) if transitions else 0,
+        }
+        for left, right in second_positions
+        for first_position in range(1, 5)
+    ]).sort_values(
+        ["Hit Draw", "Kedudukan 2D", "Kedudukan Digit 1st"],
+        ascending=[False, True, True],
+    ).reset_index(drop=True)
+
+    best_second_hits = int(second_audit["Hit Draw"].max()) if not second_audit.empty else 0
+    best_first_hits = int(first_audit["Hit Draw"].max()) if not first_audit.empty else 0
+    selected_second = second_audit.loc[
+        second_audit["Hit Draw"].eq(best_second_hits), "Kedudukan 2D"
+    ].astype(str).tolist()
+    selected_first = first_audit.loc[
+        first_audit["Hit Draw"].eq(best_first_hits), "Kedudukan Digit 1st"
+    ].astype(int).tolist()
+
+    current_first = _pad4(first)
+    current_second = _pad4(second)
+    current_top3 = [_pad4(first), _pad4(second), _pad4(third)]
+    current_missing = sorted(set("0123456789") - set("".join(current_top3)))
+    bridge_v1 = {
+        _key4(number): _pad4(number)
+        for number in bridge_v1_df.get("No", pd.Series(dtype=str)).astype(str)
+    } if bridge_v1_df is not None and not bridge_v1_df.empty else {}
+    bridge_v2 = {
+        _key4(number): _pad4(number)
+        for number in bridge_v2_df.get("No", pd.Series(dtype=str)).astype(str)
+    } if bridge_v2_df is not None and not bridge_v2_df.empty else {}
+
+    pair_groups = []
+    pair_group_lookup = {}
+    for left, right in second_positions:
+        second_label = f"{left + 1}+{right + 1}"
+        duo = current_second[left] + current_second[right]
+        duo_key = _pair_key(duo)
+        if duo_key not in pair_group_lookup:
+            pair_group_lookup[duo_key] = {
+                "2D": duo, "Kedudukan": [],
+            }
+            pair_groups.append(pair_group_lookup[duo_key])
+        pair_group_lookup[duo_key]["Kedudukan"].append(second_label)
+
+    all_rows = []
+    for pair_group in pair_groups:
+        duo = pair_group["2D"]
+        second_label = " / ".join(dict.fromkeys(pair_group["Kedudukan"]))
+        for first_index in first_positions:
+            first_digit = current_first[first_index]
+            for missing in current_missing:
+                generated = f"{duo}{missing}{first_digit}"
+                key = _key4(generated)
+                all_rows.append({
+                    "Kedudukan 2D": second_label,
+                    "2D": duo,
+                    "Missing": missing,
+                    "Kedudukan Digit 1st": first_index + 1,
+                    "Digit 1st": first_digit,
+                    "No Terhasil": generated,
+                    "Bridge V1": bridge_v1.get(key, ""),
+                    "Bridge V2": bridge_v2.get(key, ""),
+                })
+    all_candidates = pd.DataFrame(all_rows)
+    selected_candidates = all_candidates[
+        all_candidates["Kedudukan 2D"].apply(
+            lambda value: any(
+                position in [part.strip() for part in str(value).split("/")]
+                for position in selected_second
+            )
+        )
+        & all_candidates["Kedudukan Digit 1st"].isin(selected_first)
+    ].copy() if not all_candidates.empty else all_candidates.copy()
+    return {
+        "second_audit": second_audit,
+        "first_audit": first_audit,
+        "joint_audit": joint_audit,
+        "selected_second": selected_second,
+        "selected_first": selected_first,
+        "missing": current_missing,
+        "selected": selected_candidates,
+        "all": all_candidates,
+    }
+
+
+@st.cache_data(show_spinner=False)
+def build_2d_route_signal(history, first, second, third, lookback=100):
+    """Pilih laluan 2D semasa melalui padanan keadaan sejarah."""
+    frame = history.reset_index(drop=True) if history is not None else pd.DataFrame()
+    start = max(0, len(frame) - int(lookback) - 1)
+    stop = max(0, len(frame) - 1)
+    rows = []
+
+    def occurrence_pairs(first_no, third_no):
+        pool = _pad4(first_no) + _pad4(third_no)
+        return sorted({
+            "".join(sorted((pool[left], pool[right])))
+            for left, right in combinations(range(len(pool)), 2)
+        })
+
+    def state_values(first_no, second_no, third_no):
+        numbers = [_pad4(first_no), _pad4(second_no), _pad4(third_no)]
+        return {
+            "missing": 10 - len(set("".join(numbers))),
+            "second_unique": len(set(numbers[1])),
+            "first_unique": len(set(numbers[0])),
+            "third_unique": len(set(numbers[2])),
+            "repeat_prizes": sum(len(set(number)) < 4 for number in numbers),
+            "second_double": int(len(set(numbers[1])) < 4),
+        }
+
+    for index in range(start, stop):
+        source_first = _pad4(frame.iloc[index]["first"])
+        source_second = _pad4(frame.iloc[index]["second"])
+        source_third = _pad4(frame.iloc[index]["third"])
+        source_numbers = [source_first, source_second, source_third]
+        targets = {
+            _key4(frame.iloc[index + 1][column])
+            for column in ("first", "second", "third")
+        }
+        missing_digits = sorted(
+            set("0123456789") - set("".join(source_numbers))
+        )
+        suffixes = occurrence_pairs(source_first, source_third)
+        missing_keys, first_third_keys = set(), set()
+        for left, right in combinations(range(4), 2):
+            duo = source_second[left] + source_second[right]
+            missing_keys.update(
+                _key4(f"{duo}{missing}{first_digit}")
+                for missing in missing_digits
+                for first_digit in source_first
+            )
+            first_third_keys.update(_key4(f"{duo}{suffix}") for suffix in suffixes)
+        missing_hit = bool(missing_keys & targets)
+        first_third_hit = bool(first_third_keys & targets)
+        row = state_values(source_first, source_second, source_third)
+        row.update({
+            "missing_hit": missing_hit,
+            "first_third_hit": first_third_hit,
+            "missing_exp": route_chance(missing_keys),
+            "first_third_exp": route_chance(first_third_keys),
+        })
+        rows.append(row)
+
+    current = state_values(first, second, third)
+    state_groups = [
+        ("missing", "second_unique"),
+        ("missing", "repeat_prizes"),
+        ("missing", "second_double"),
+        ("missing", "first_unique", "third_unique"),
+    ]
+    votes = Counter()
+    evidence = []
+    for features in state_groups:
+        matches = [
+            row for row in rows
+            if all(row[feature] == current[feature] for feature in features)
+        ]
+        if len(matches) < 3:
+            continue
+        missing_rate = sum(row["missing_hit"] for row in matches) / len(matches)
+        first_third_rate = sum(
+            row["first_third_hit"] for row in matches
+        ) / len(matches)
+        # Undi guna lift (hit / jangkaan liputan) supaya laluan yang calonnya
+        # lebih banyak tidak menang hanya kerana liputan lebih besar.
+        missing_lift = route_lift(matches, "missing_hit", "missing_exp")
+        first_third_lift = route_lift(matches, "first_third_hit", "first_third_exp")
+        if missing_lift > first_third_lift:
+            vote = "2D + Missing"
+        elif first_third_lift > missing_lift:
+            vote = "2D + 1st & 3rd"
+        else:
+            vote = "Seimbang"
+        votes[vote] += 1
+        evidence.append({
+            "Keadaan": " + ".join(features),
+            "Padanan": len(matches),
+            "2D + Missing %": round(missing_rate * 100, 1),
+            "2D + 1st & 3rd %": round(first_third_rate * 100, 1),
+            "Lift Missing": round(missing_lift, 2),
+            "Lift 1st&3rd": round(first_third_lift, 2),
+            "Signal": vote,
+        })
+
+    decisive = {
+        name: count for name, count in votes.items() if name != "Seimbang"
+    }
+    if not decisive:
+        signal = "Seimbang"
+        support = 0
+    else:
+        best = max(decisive.values())
+        leaders = [name for name, count in decisive.items() if count == best]
+        signal = leaders[0] if len(leaders) == 1 else "Seimbang"
+        support = best if len(leaders) == 1 else 0
+    return {
+        "signal": signal,
+        "support": support,
+        "tested_states": len(evidence),
+        "evidence": pd.DataFrame(evidence),
+    }
+
+
+@st.cache_data(show_spinner=False)
+def build_2d_first_third_pair_engine(history, first, second, third, lookback=100):
+    """2D daripada 2nd + dua digit berdasarkan kemunculan sebenar 1st dan 3rd."""
+    second_positions = list(combinations(range(4), 2))
+    frame = history.reset_index(drop=True) if history is not None else pd.DataFrame()
+    start = max(0, len(frame) - int(lookback) - 1)
+    stop = max(0, len(frame) - 1)
+    position_hits = Counter()
+    transitions = 0
+
+    def occurrence_pairs(first_no, third_no):
+        pool = _pad4(first_no) + _pad4(third_no)
+        return sorted({
+            "".join(sorted((pool[left], pool[right])))
+            for left, right in combinations(range(len(pool)), 2)
+        })
+
+    for index in range(start, stop):
+        source_first = _pad4(frame.iloc[index]["first"])
+        source_second = _pad4(frame.iloc[index]["second"])
+        source_third = _pad4(frame.iloc[index]["third"])
+        suffixes = occurrence_pairs(source_first, source_third)
+        target_keys = {
+            _key4(frame.iloc[index + 1][column])
+            for column in ("first", "second", "third")
+        }
+        for left, right in second_positions:
+            label = f"{left + 1}+{right + 1}"
+            duo = source_second[left] + source_second[right]
+            if any(_key4(f"{duo}{suffix}") in target_keys for suffix in suffixes):
+                position_hits[label] += 1
+        transitions += 1
+
+    audit_df = pd.DataFrame([
+        {
+            "Kedudukan 2D": f"{left + 1}+{right + 1}",
+            "Hit Draw": position_hits[f"{left + 1}+{right + 1}"],
+            "Draw Diuji": transitions,
+            "Hit Rate %": round(
+                position_hits[f"{left + 1}+{right + 1}"] / transitions * 100, 1
+            ) if transitions else 0,
+        }
+        for left, right in second_positions
+    ]).sort_values(["Hit Draw", "Kedudukan 2D"], ascending=[False, True]).reset_index(drop=True)
+    best_hits = int(audit_df["Hit Draw"].max()) if not audit_df.empty else 0
+    selected_positions = audit_df.loc[
+        audit_df["Hit Draw"].eq(best_hits), "Kedudukan 2D"
+    ].astype(str).tolist()
+
+    current_second = _pad4(second)
+    suffixes = occurrence_pairs(first, third)
+    pair_groups = []
+    pair_group_lookup = {}
+    for left, right in second_positions:
+        label = f"{left + 1}+{right + 1}"
+        duo = current_second[left] + current_second[right]
+        duo_key = _pair_key(duo)
+        if duo_key not in pair_group_lookup:
+            pair_group_lookup[duo_key] = {"2D": duo, "Kedudukan": []}
+            pair_groups.append(pair_group_lookup[duo_key])
+        pair_group_lookup[duo_key]["Kedudukan"].append(label)
+
+    rows = []
+    for pair_group in pair_groups:
+        duo = pair_group["2D"]
+        label = " / ".join(dict.fromkeys(pair_group["Kedudukan"]))
+        for suffix in suffixes:
+            number = f"{duo}{suffix}"
+            rows.append({
+                "Kedudukan 2D": label,
+                "2D": duo,
+                "Pair 1st+3rd": suffix,
+                "No Terhasil": number,
+            })
+    all_df = pd.DataFrame(rows)
+    selected_df = all_df[
+        all_df["Kedudukan 2D"].apply(
+            lambda value: any(
+                position in [part.strip() for part in str(value).split("/")]
+                for position in selected_positions
+            )
+        )
+    ].copy() if not all_df.empty else all_df.copy()
+    return {
+        "audit": audit_df,
+        "selected_positions": selected_positions,
+        "suffixes": suffixes,
+        "selected": selected_df,
+        "all": all_df,
+    }
+
+
+def _occurrence_pairs_two_prizes(left_prize, right_prize):
+    """Pair digit mengikut kemunculan sebenar dalam dua hadiah."""
+    pool = _pad4(left_prize) + _pad4(right_prize)
+    return sorted({
+        "".join(sorted((pool[left], pool[right])))
+        for left, right in combinations(range(len(pool)), 2)
+    })
+
+
+def _position_pair_groups(number):
+    """Enam kedudukan 2D; pair terbalik/berulang dipaparkan sekali."""
+    groups, lookup = [], {}
+    number = _pad4(number)
+    for left, right in combinations(range(4), 2):
+        label = f"{left + 1}+{right + 1}"
+        duo = number[left] + number[right]
+        duo_key = _pair_key(duo)
+        if duo_key not in lookup:
+            lookup[duo_key] = {"2D": duo, "Kedudukan": []}
+            groups.append(lookup[duo_key])
+        lookup[duo_key]["Kedudukan"].append(label)
+    return groups
+
+
+@st.cache_data(show_spinner=False)
+def build_1st_missing_digit_engine(
+    history, first, second, third, bridge_v1_df, bridge_v2_df, lookback=100
+):
+    """1st 2D + missing + digit daripada hadiah 2nd atau 3rd."""
+    frame = history.reset_index(drop=True) if history is not None else pd.DataFrame()
+    start = max(0, len(frame) - int(lookback) - 1)
+    stop = max(0, len(frame) - 1)
+    positions = list(combinations(range(4), 2))
+    position_hits, source_hits, digit_hits, joint_hits = (
+        Counter(), Counter(), Counter(), Counter()
+    )
+    transitions = 0
+
+    for index in range(start, stop):
+        source_first = _pad4(frame.iloc[index]["first"])
+        source_second = _pad4(frame.iloc[index]["second"])
+        source_third = _pad4(frame.iloc[index]["third"])
+        source_numbers = [source_first, source_second, source_third]
+        missing_digits = sorted(set("0123456789") - set("".join(source_numbers)))
+        targets = {
+            _key4(frame.iloc[index + 1][column])
+            for column in ("first", "second", "third")
+        }
+        hit_positions, hit_sources, hit_digits = set(), set(), set()
+        for left, right in positions:
+            position = f"{left + 1}+{right + 1}"
+            duo = source_first[left] + source_first[right]
+            for source_name, source_number in (
+                ("Digit 2nd", source_second), ("Digit 3rd", source_third)
+            ):
+                for digit_index, digit in enumerate(source_number, start=1):
+                    hit = any(
+                        _key4(f"{duo}{missing}{digit}") in targets
+                        for missing in missing_digits
+                    )
+                    if hit:
+                        joint_hits[(position, source_name, digit_index)] += 1
+                        hit_positions.add(position)
+                        hit_sources.add(source_name)
+                        hit_digits.add((source_name, digit_index))
+        for position in hit_positions:
+            position_hits[position] += 1
+        for source_name in hit_sources:
+            source_hits[source_name] += 1
+        for source_digit in hit_digits:
+            digit_hits[source_digit] += 1
+        transitions += 1
+
+    position_audit = pd.DataFrame([{
+        "Kedudukan 1st 2D": f"{left + 1}+{right + 1}",
+        "Hit Draw": position_hits[f"{left + 1}+{right + 1}"],
+        "Draw Diuji": transitions,
+        "Hit Rate %": round(
+            position_hits[f"{left + 1}+{right + 1}"] / transitions * 100, 1
+        ) if transitions else 0,
+    } for left, right in positions]).sort_values(
+        ["Hit Draw", "Kedudukan 1st 2D"], ascending=[False, True]
+    ).reset_index(drop=True)
+    source_audit = pd.DataFrame([{
+        "Sumber Digit": source_name,
+        "Hit Draw": source_hits[source_name],
+        "Draw Diuji": transitions,
+        "Hit Rate %": round(source_hits[source_name] / transitions * 100, 1)
+        if transitions else 0,
+    } for source_name in ("Digit 2nd", "Digit 3rd")]).sort_values(
+        ["Hit Draw", "Sumber Digit"], ascending=[False, True]
+    ).reset_index(drop=True)
+    digit_audit = pd.DataFrame([{
+        "Sumber Digit": source_name,
+        "Kedudukan Digit": digit_index,
+        "Hit Draw": digit_hits[(source_name, digit_index)],
+        "Draw Diuji": transitions,
+        "Hit Rate %": round(
+            digit_hits[(source_name, digit_index)] / transitions * 100, 1
+        ) if transitions else 0,
+    } for source_name in ("Digit 2nd", "Digit 3rd")
+      for digit_index in range(1, 5)]).sort_values(
+        ["Hit Draw", "Sumber Digit", "Kedudukan Digit"],
+        ascending=[False, True, True],
+    ).reset_index(drop=True)
+    joint_audit = pd.DataFrame([{
+        "Kedudukan 1st 2D": f"{left + 1}+{right + 1}",
+        "Sumber Digit": source_name,
+        "Kedudukan Digit": digit_index,
+        "Hit Draw": joint_hits[(f"{left + 1}+{right + 1}", source_name, digit_index)],
+        "Draw Diuji": transitions,
+        "Hit Rate %": round(
+            joint_hits[(f"{left + 1}+{right + 1}", source_name, digit_index)]
+            / transitions * 100, 1
+        ) if transitions else 0,
+    } for left, right in positions
+      for source_name in ("Digit 2nd", "Digit 3rd")
+      for digit_index in range(1, 5)]).sort_values(
+        ["Hit Draw", "Kedudukan 1st 2D", "Sumber Digit", "Kedudukan Digit"],
+        ascending=[False, True, True, True],
+    ).reset_index(drop=True)
+
+    best_position = int(position_audit["Hit Draw"].max()) if not position_audit.empty else 0
+    selected_positions = position_audit.loc[
+        position_audit["Hit Draw"].eq(best_position), "Kedudukan 1st 2D"
+    ].astype(str).tolist()
+    best_source = int(source_audit["Hit Draw"].max()) if not source_audit.empty else 0
+    selected_sources = source_audit.loc[
+        source_audit["Hit Draw"].eq(best_source), "Sumber Digit"
+    ].astype(str).tolist()
+    selected_joint = joint_audit[
+        joint_audit["Kedudukan 1st 2D"].isin(selected_positions)
+        & joint_audit["Sumber Digit"].isin(selected_sources)
+    ]
+    best_joint = int(selected_joint["Hit Draw"].max()) if not selected_joint.empty else 0
+    selected_digits = selected_joint.loc[
+        selected_joint["Hit Draw"].eq(best_joint),
+        ["Sumber Digit", "Kedudukan Digit"],
+    ].drop_duplicates().to_dict("records")
+
+    bridge_v1 = {
+        _key4(number): _pad4(number)
+        for number in bridge_v1_df.get("No", pd.Series(dtype=str)).astype(str)
+    } if bridge_v1_df is not None and not bridge_v1_df.empty else {}
+    bridge_v2 = {
+        _key4(number): _pad4(number)
+        for number in bridge_v2_df.get("No", pd.Series(dtype=str)).astype(str)
+    } if bridge_v2_df is not None and not bridge_v2_df.empty else {}
+    current_numbers = [_pad4(first), _pad4(second), _pad4(third)]
+    current_missing = sorted(set("0123456789") - set("".join(current_numbers)))
+    source_lookup = {"Digit 2nd": current_numbers[1], "Digit 3rd": current_numbers[2]}
+    rows = []
+    for group in _position_pair_groups(first):
+        labels = " / ".join(dict.fromkeys(group["Kedudukan"]))
+        for source_name, source_number in source_lookup.items():
+            for digit_index, digit in enumerate(source_number, start=1):
+                for missing in current_missing:
+                    generated = f"{group['2D']}{missing}{digit}"
+                    family = _key4(generated)
+                    rows.append({
+                        "Kedudukan 1st 2D": labels, "1st 2D": group["2D"],
+                        "Missing": missing, "Sumber Digit": source_name,
+                        "Kedudukan Digit": digit_index, "Digit": digit,
+                        "No Terhasil": generated,
+                        "Bridge V1": bridge_v1.get(family, ""),
+                        "Bridge V2": bridge_v2.get(family, ""),
+                    })
+    all_df = pd.DataFrame(rows)
+    selected_df = all_df[
+        all_df["Kedudukan 1st 2D"].apply(
+            lambda value: any(
+                position in [part.strip() for part in str(value).split("/")]
+                for position in selected_positions
+            )
+        )
+        & all_df.apply(
+            lambda row: any(
+                row["Sumber Digit"] == item["Sumber Digit"]
+                and int(row["Kedudukan Digit"]) == int(item["Kedudukan Digit"])
+                for item in selected_digits
+            ), axis=1,
+        )
+    ].copy() if not all_df.empty else all_df.copy()
+    return {
+        "position_audit": position_audit, "source_audit": source_audit,
+        "digit_audit": digit_audit, "joint_audit": joint_audit,
+        "selected_positions": selected_positions,
+        "selected_sources": selected_sources, "selected_digits": selected_digits,
+        "missing": current_missing, "selected": selected_df, "all": all_df,
+    }
+
+
+@st.cache_data(show_spinner=False)
+def build_1st_second_third_pair_engine(history, first, second, third, lookback=100):
+    """1st 2D + pair digit yang muncul dalam hadiah 2nd dan 3rd."""
+    frame = history.reset_index(drop=True) if history is not None else pd.DataFrame()
+    start = max(0, len(frame) - int(lookback) - 1)
+    stop = max(0, len(frame) - 1)
+    positions = list(combinations(range(4), 2))
+    position_hits, transitions = Counter(), 0
+    for index in range(start, stop):
+        source_first = _pad4(frame.iloc[index]["first"])
+        source_second = _pad4(frame.iloc[index]["second"])
+        source_third = _pad4(frame.iloc[index]["third"])
+        suffixes = _occurrence_pairs_two_prizes(source_second, source_third)
+        targets = {
+            _key4(frame.iloc[index + 1][column])
+            for column in ("first", "second", "third")
+        }
+        for left, right in positions:
+            label = f"{left + 1}+{right + 1}"
+            duo = source_first[left] + source_first[right]
+            if any(_key4(f"{duo}{suffix}") in targets for suffix in suffixes):
+                position_hits[label] += 1
+        transitions += 1
+    audit_df = pd.DataFrame([{
+        "Kedudukan 1st 2D": f"{left + 1}+{right + 1}",
+        "Hit Draw": position_hits[f"{left + 1}+{right + 1}"],
+        "Draw Diuji": transitions,
+        "Hit Rate %": round(
+            position_hits[f"{left + 1}+{right + 1}"] / transitions * 100, 1
+        ) if transitions else 0,
+    } for left, right in positions]).sort_values(
+        ["Hit Draw", "Kedudukan 1st 2D"], ascending=[False, True]
+    ).reset_index(drop=True)
+    best_hits = int(audit_df["Hit Draw"].max()) if not audit_df.empty else 0
+    selected_positions = audit_df.loc[
+        audit_df["Hit Draw"].eq(best_hits), "Kedudukan 1st 2D"
+    ].astype(str).tolist()
+    suffixes = _occurrence_pairs_two_prizes(second, third)
+    rows = []
+    for group in _position_pair_groups(first):
+        labels = " / ".join(dict.fromkeys(group["Kedudukan"]))
+        for suffix in suffixes:
+            rows.append({
+                "Kedudukan 1st 2D": labels, "1st 2D": group["2D"],
+                "Pair 2nd+3rd": suffix,
+                "No Terhasil": f"{group['2D']}{suffix}",
+            })
+    all_df = pd.DataFrame(rows)
+    selected_df = all_df[
+        all_df["Kedudukan 1st 2D"].apply(
+            lambda value: any(
+                position in [part.strip() for part in str(value).split("/")]
+                for position in selected_positions
+            )
+        )
+    ].copy() if not all_df.empty else all_df.copy()
+    return {
+        "audit": audit_df, "selected_positions": selected_positions,
+        "suffixes": suffixes, "selected": selected_df, "all": all_df,
+    }
+
+
+@st.cache_data(show_spinner=False)
+def build_1st_route_signal(history, first, second, third, lookback=100):
+    """Pilih V1 atau V2 bagi laluan 1st 2D mengikut keadaan sejarah semasa."""
+    frame = history.reset_index(drop=True) if history is not None else pd.DataFrame()
+    start = max(0, len(frame) - int(lookback) - 1)
+    stop = max(0, len(frame) - 1)
+
+    def state_values(first_no, second_no, third_no):
+        numbers = [_pad4(first_no), _pad4(second_no), _pad4(third_no)]
+        return {
+            "missing": 10 - len(set("".join(numbers))),
+            "first_unique": len(set(numbers[0])),
+            "second_unique": len(set(numbers[1])),
+            "third_unique": len(set(numbers[2])),
+            "repeat_prizes": sum(len(set(number)) < 4 for number in numbers),
+            "first_double": int(len(set(numbers[0])) < 4),
+        }
+
+    rows = []
+    for index in range(start, stop):
+        source_first = _pad4(frame.iloc[index]["first"])
+        source_second = _pad4(frame.iloc[index]["second"])
+        source_third = _pad4(frame.iloc[index]["third"])
+        numbers = [source_first, source_second, source_third]
+        missing = sorted(set("0123456789") - set("".join(numbers)))
+        suffixes = _occurrence_pairs_two_prizes(source_second, source_third)
+        targets = {
+            _key4(frame.iloc[index + 1][column])
+            for column in ("first", "second", "third")
+        }
+        missing_keys, second_third_keys = set(), set()
+        for left, right in combinations(range(4), 2):
+            duo = source_first[left] + source_first[right]
+            missing_keys.update(
+                _key4(f"{duo}{digit}{source_digit}")
+                for digit in missing for source_digit in source_third
+            )
+            second_third_keys.update(_key4(f"{duo}{suffix}") for suffix in suffixes)
+        missing_hit = bool(missing_keys & targets)
+        second_third_hit = bool(second_third_keys & targets)
+        row = state_values(*numbers)
+        row.update({
+            "missing_hit": missing_hit, "second_third_hit": second_third_hit,
+            "missing_exp": route_chance(missing_keys),
+            "second_third_exp": route_chance(second_third_keys),
+        })
+        rows.append(row)
+
+    current = state_values(first, second, third)
+    groups = [
+        ("missing", "first_unique"), ("missing", "repeat_prizes"),
+        ("missing", "first_double"),
+        ("missing", "second_unique", "third_unique"),
+    ]
+    votes, evidence = Counter(), []
+    for features in groups:
+        matches = [
+            row for row in rows
+            if all(row[feature] == current[feature] for feature in features)
+        ]
+        if len(matches) < 3:
+            continue
+        v1_rate = sum(row["missing_hit"] for row in matches) / len(matches)
+        v2_rate = sum(row["second_third_hit"] for row in matches) / len(matches)
+        v1_lift = route_lift(matches, "missing_hit", "missing_exp")
+        v2_lift = route_lift(matches, "second_third_hit", "second_third_exp")
+        vote = "1st 2D + Missing" if v1_lift > v2_lift else (
+            "1st 2D + 2nd & 3rd" if v2_lift > v1_lift else "Seimbang"
+        )
+        votes[vote] += 1
+        evidence.append({
+            "Keadaan": " + ".join(features), "Padanan": len(matches),
+            "1st Missing %": round(v1_rate * 100, 1),
+            "1st 2nd&3rd %": round(v2_rate * 100, 1), "Signal": vote,
+        })
+    decisive = {name: count for name, count in votes.items() if name != "Seimbang"}
+    if not decisive:
+        signal, support = "Seimbang", 0
+    else:
+        best = max(decisive.values())
+        leaders = [name for name, count in decisive.items() if count == best]
+        signal = leaders[0] if len(leaders) == 1 else "Seimbang"
+        support = best if len(leaders) == 1 else 0
+    return {
+        "signal": signal, "support": support,
+        "tested_states": len(evidence), "evidence": pd.DataFrame(evidence),
+    }
+
+
+@st.cache_data(show_spinner=False)
+def build_3rd_missing_first_digit_engine(
+    history, first, second, third, bridge_v1_df, bridge_v2_df, lookback=100
+):
+    """2D hadiah ketiga + missing + satu digit hadiah pertama."""
+    frame = history.reset_index(drop=True) if history is not None else pd.DataFrame()
+    start = max(0, len(frame) - int(lookback) - 1)
+    stop = max(0, len(frame) - 1)
+    position_hits, first_hits, joint_hits = Counter(), Counter(), Counter()
+    transitions = 0
+    positions = list(combinations(range(4), 2))
+
+    for index in range(start, stop):
+        source_first = _pad4(frame.iloc[index]["first"])
+        source_third = _pad4(frame.iloc[index]["third"])
+        source_numbers = [
+            _pad4(frame.iloc[index][column])
+            for column in ("first", "second", "third")
+        ]
+        missing_digits = sorted(set("0123456789") - set("".join(source_numbers)))
+        targets = {
+            _key4(frame.iloc[index + 1][column])
+            for column in ("first", "second", "third")
+        }
+        hit_positions, hit_first = set(), set()
+        for left, right in positions:
+            label = f"{left + 1}+{right + 1}"
+            duo = source_third[left] + source_third[right]
+            for first_index, first_digit in enumerate(source_first, start=1):
+                hit = any(
+                    _key4(f"{duo}{missing}{first_digit}") in targets
+                    for missing in missing_digits
+                )
+                if hit:
+                    joint_hits[(label, first_index)] += 1
+                    hit_positions.add(label)
+                    hit_first.add(first_index)
+        for label in hit_positions:
+            position_hits[label] += 1
+        for first_index in hit_first:
+            first_hits[first_index] += 1
+        transitions += 1
+
+    position_audit = pd.DataFrame([{
+        "Kedudukan 3rd 2D": f"{left + 1}+{right + 1}",
+        "Hit Draw": position_hits[f"{left + 1}+{right + 1}"],
+        "Draw Diuji": transitions,
+        "Hit Rate %": round(position_hits[f"{left + 1}+{right + 1}"] / transitions * 100, 1)
+        if transitions else 0,
+    } for left, right in positions]).sort_values(
+        ["Hit Draw", "Kedudukan 3rd 2D"], ascending=[False, True]
+    ).reset_index(drop=True)
+    first_audit = pd.DataFrame([{
+        "Kedudukan Digit 1st": position,
+        "Hit Draw": first_hits[position],
+        "Draw Diuji": transitions,
+        "Hit Rate %": round(first_hits[position] / transitions * 100, 1)
+        if transitions else 0,
+    } for position in range(1, 5)]).sort_values(
+        ["Hit Draw", "Kedudukan Digit 1st"], ascending=[False, True]
+    ).reset_index(drop=True)
+    joint_audit = pd.DataFrame([{
+        "Kedudukan 3rd 2D": f"{left + 1}+{right + 1}",
+        "Kedudukan Digit 1st": first_position,
+        "Hit Draw": joint_hits[(f"{left + 1}+{right + 1}", first_position)],
+        "Draw Diuji": transitions,
+        "Hit Rate %": round(
+            joint_hits[(f"{left + 1}+{right + 1}", first_position)] / transitions * 100, 1
+        ) if transitions else 0,
+    } for left, right in positions for first_position in range(1, 5)]).sort_values(
+        ["Hit Draw", "Kedudukan 3rd 2D", "Kedudukan Digit 1st"],
+        ascending=[False, True, True],
+    ).reset_index(drop=True)
+
+    best_position = int(position_audit["Hit Draw"].max()) if not position_audit.empty else 0
+    best_first = int(first_audit["Hit Draw"].max()) if not first_audit.empty else 0
+    selected_positions = position_audit.loc[
+        position_audit["Hit Draw"].eq(best_position), "Kedudukan 3rd 2D"
+    ].astype(str).tolist()
+    selected_first = first_audit.loc[
+        first_audit["Hit Draw"].eq(best_first), "Kedudukan Digit 1st"
+    ].astype(int).tolist()
+
+    current_first, current_third = _pad4(first), _pad4(third)
+    current_missing = sorted(
+        set("0123456789") - set(_pad4(first) + _pad4(second) + current_third)
+    )
+    v1 = {
+        _key4(number): _pad4(number)
+        for number in bridge_v1_df.get("No", pd.Series(dtype=str)).astype(str)
+    } if bridge_v1_df is not None and not bridge_v1_df.empty else {}
+    v2 = {
+        _key4(number): _pad4(number)
+        for number in bridge_v2_df.get("No", pd.Series(dtype=str)).astype(str)
+    } if bridge_v2_df is not None and not bridge_v2_df.empty else {}
+    rows = []
+    for group in _position_pair_groups(current_third):
+        label = " / ".join(group["Kedudukan"])
+        for first_index, first_digit in enumerate(current_first, start=1):
+            for missing in current_missing:
+                generated = f"{group['2D']}{missing}{first_digit}"
+                key = _key4(generated)
+                rows.append({
+                    "Kedudukan 3rd 2D": label, "2D": group["2D"],
+                    "Missing": missing, "Kedudukan Digit 1st": first_index,
+                    "Digit 1st": first_digit, "No Terhasil": generated,
+                    "Bridge V1": v1.get(key, ""), "Bridge V2": v2.get(key, ""),
+                })
+    all_df = pd.DataFrame(rows)
+    selected_df = all_df[
+        all_df["Kedudukan 3rd 2D"].apply(
+            lambda value: any(
+                position in [part.strip() for part in str(value).split("/")]
+                for position in selected_positions
+            )
+        ) & all_df["Kedudukan Digit 1st"].isin(selected_first)
+    ].copy() if not all_df.empty else all_df.copy()
+    return {
+        "position_audit": position_audit, "first_audit": first_audit,
+        "joint_audit": joint_audit, "selected_positions": selected_positions,
+        "selected_first": selected_first, "missing": current_missing,
+        "selected": selected_df, "all": all_df,
+    }
+
+
+@st.cache_data(show_spinner=False)
+def build_3rd_first_second_pair_engine(history, first, second, third, lookback=100):
+    """2D hadiah ketiga + dua digit daripada hadiah pertama dan kedua."""
+    frame = history.reset_index(drop=True) if history is not None else pd.DataFrame()
+    start = max(0, len(frame) - int(lookback) - 1)
+    stop = max(0, len(frame) - 1)
+    position_hits, transitions = Counter(), 0
+    positions = list(combinations(range(4), 2))
+    for index in range(start, stop):
+        source_first = _pad4(frame.iloc[index]["first"])
+        source_second = _pad4(frame.iloc[index]["second"])
+        source_third = _pad4(frame.iloc[index]["third"])
+        suffixes = _occurrence_pairs_two_prizes(source_first, source_second)
+        targets = {
+            _key4(frame.iloc[index + 1][column])
+            for column in ("first", "second", "third")
+        }
+        for left, right in positions:
+            label = f"{left + 1}+{right + 1}"
+            duo = source_third[left] + source_third[right]
+            if any(_key4(f"{duo}{suffix}") in targets for suffix in suffixes):
+                position_hits[label] += 1
+        transitions += 1
+    audit_df = pd.DataFrame([{
+        "Kedudukan 3rd 2D": f"{left + 1}+{right + 1}",
+        "Hit Draw": position_hits[f"{left + 1}+{right + 1}"],
+        "Draw Diuji": transitions,
+        "Hit Rate %": round(position_hits[f"{left + 1}+{right + 1}"] / transitions * 100, 1)
+        if transitions else 0,
+    } for left, right in positions]).sort_values(
+        ["Hit Draw", "Kedudukan 3rd 2D"], ascending=[False, True]
+    ).reset_index(drop=True)
+    best_hits = int(audit_df["Hit Draw"].max()) if not audit_df.empty else 0
+    selected_positions = audit_df.loc[
+        audit_df["Hit Draw"].eq(best_hits), "Kedudukan 3rd 2D"
+    ].astype(str).tolist()
+    suffixes = _occurrence_pairs_two_prizes(first, second)
+    rows = []
+    for group in _position_pair_groups(third):
+        label = " / ".join(group["Kedudukan"])
+        for suffix in suffixes:
+            rows.append({
+                "Kedudukan 3rd 2D": label, "2D": group["2D"],
+                "Pair 1st+2nd": suffix,
+                "No Terhasil": f"{group['2D']}{suffix}",
+            })
+    all_df = pd.DataFrame(rows)
+    selected_df = all_df[
+        all_df["Kedudukan 3rd 2D"].apply(
+            lambda value: any(
+                position in [part.strip() for part in str(value).split("/")]
+                for position in selected_positions
+            )
+        )
+    ].copy() if not all_df.empty else all_df.copy()
+    return {
+        "audit": audit_df, "selected_positions": selected_positions,
+        "suffixes": suffixes, "selected": selected_df, "all": all_df,
+    }
+
+
+@st.cache_data(show_spinner=False)
+def build_3rd_route_signal(history, first, second, third, lookback=100):
+    """Pilih antara dua laluan 3rd sahaja; laluan 2nd tidak disentuh."""
+    frame = history.reset_index(drop=True) if history is not None else pd.DataFrame()
+    start = max(0, len(frame) - int(lookback) - 1)
+    stop = max(0, len(frame) - 1)
+    rows = []
+
+    def state_values(first_no, second_no, third_no):
+        numbers = [_pad4(first_no), _pad4(second_no), _pad4(third_no)]
+        return {
+            "missing": 10 - len(set("".join(numbers))),
+            "first_unique": len(set(numbers[0])),
+            "second_unique": len(set(numbers[1])),
+            "third_unique": len(set(numbers[2])),
+            "repeat_prizes": sum(len(set(number)) < 4 for number in numbers),
+            "third_double": int(len(set(numbers[2])) < 4),
+        }
+
+    for index in range(start, stop):
+        source_first = _pad4(frame.iloc[index]["first"])
+        source_second = _pad4(frame.iloc[index]["second"])
+        source_third = _pad4(frame.iloc[index]["third"])
+        numbers = [source_first, source_second, source_third]
+        targets = {
+            _key4(frame.iloc[index + 1][column])
+            for column in ("first", "second", "third")
+        }
+        missing = sorted(set("0123456789") - set("".join(numbers)))
+        suffixes = _occurrence_pairs_two_prizes(source_first, source_second)
+        missing_keys, first_second_keys = set(), set()
+        for left, right in combinations(range(4), 2):
+            duo = source_third[left] + source_third[right]
+            missing_keys.update(
+                _key4(f"{duo}{digit}{first_digit}")
+                for digit in missing for first_digit in source_first
+            )
+            first_second_keys.update(_key4(f"{duo}{suffix}") for suffix in suffixes)
+        missing_hit = bool(missing_keys & targets)
+        first_second_hit = bool(first_second_keys & targets)
+        row = state_values(*numbers)
+        row.update({
+            "missing_hit": missing_hit, "first_second_hit": first_second_hit,
+            "missing_exp": route_chance(missing_keys),
+            "first_second_exp": route_chance(first_second_keys),
+        })
+        rows.append(row)
+
+    current = state_values(first, second, third)
+    groups = [
+        ("missing", "third_unique"),
+        ("missing", "repeat_prizes"),
+        ("missing", "third_double"),
+        ("missing", "first_unique", "second_unique"),
+    ]
+    votes, evidence = Counter(), []
+    for features in groups:
+        matches = [
+            row for row in rows
+            if all(row[feature] == current[feature] for feature in features)
+        ]
+        if len(matches) < 3:
+            continue
+        missing_rate = sum(row["missing_hit"] for row in matches) / len(matches)
+        first_second_rate = sum(row["first_second_hit"] for row in matches) / len(matches)
+        missing_lift = route_lift(matches, "missing_hit", "missing_exp")
+        first_second_lift = route_lift(matches, "first_second_hit", "first_second_exp")
+        if missing_lift > first_second_lift:
+            vote = "3rd 2D + Missing"
+        elif first_second_lift > missing_lift:
+            vote = "3rd 2D + 1st & 2nd"
+        else:
+            vote = "Seimbang"
+        votes[vote] += 1
+        evidence.append({
+            "Keadaan": " + ".join(features), "Padanan": len(matches),
+            "3rd 2D + Missing %": round(missing_rate * 100, 1),
+            "3rd 2D + 1st & 2nd %": round(first_second_rate * 100, 1),
+            "Signal": vote,
+        })
+    decisive = {name: count for name, count in votes.items() if name != "Seimbang"}
+    if not decisive:
+        signal, support = "Seimbang", 0
+    else:
+        best = max(decisive.values())
+        leaders = [name for name, count in decisive.items() if count == best]
+        signal = leaders[0] if len(leaders) == 1 else "Seimbang"
+        support = best if len(leaders) == 1 else 0
+    return {
+        "signal": signal, "support": support,
+        "tested_states": len(evidence), "evidence": pd.DataFrame(evidence),
+    }
 
 
 APP_DIR = Path(__file__).resolve().parent
@@ -1416,3 +2441,88 @@ st.markdown(
     f"**Carta 3D + Bridge:** {len(confirmed_df)}"
 )
 copy_button("Copy Carta 3D", chart_text, "chart_3d")
+
+
+# Top 10 Route dan Top pilihan 3D menggunakan enjin ranking Rumah A Predictor.
+# Tetapan sama seperti paparan lalai Rumah A: Top 10, singkirkan draw terkini.
+_route_history = history.reset_index(drop=True)
+_route_last = _route_history.iloc[-1]
+_route_first = pad4(first)
+_route_second = pad4(second)
+_route_third = pad4(third)
+
+_route_bridge_v1 = build_bridge_v1(_route_first, _route_second, _route_third)[1]
+_route_bridge_v2 = build_bridge_v2(_route_first, _route_second, _route_third)[1]
+_route_frames = {
+    "1st V1": build_1st_missing_digit_engine(_route_history, _route_first, _route_second, _route_third, _route_bridge_v1, _route_bridge_v2, lookback=100),
+    "1st V2": build_1st_second_third_pair_engine(_route_history, _route_first, _route_second, _route_third, lookback=100),
+    "2nd V1": build_2d_missing_first_digit_engine(_route_history, _route_first, _route_second, _route_third, _route_bridge_v1, _route_bridge_v2, lookback=100),
+    "2nd V2": build_2d_first_third_pair_engine(_route_history, _route_first, _route_second, _route_third, lookback=100),
+    "3rd V1": build_3rd_missing_first_digit_engine(_route_history, _route_first, _route_second, _route_third, _route_bridge_v1, _route_bridge_v2, lookback=100),
+    "3rd V2": build_3rd_first_second_pair_engine(_route_history, _route_first, _route_second, _route_third, lookback=100),
+}
+_route_signals = {
+    "1st": build_1st_route_signal(_route_history, _route_first, _route_second, _route_third, lookback=100),
+    "2nd": build_2d_route_signal(_route_history, _route_first, _route_second, _route_third, lookback=100),
+    "3rd": build_3rd_route_signal(_route_history, _route_first, _route_second, _route_third, lookback=100),
+}
+_route_wanted = (
+    ("1st V1", "1st", "1st 2D + Missing"), ("1st V2", "1st", "1st 2D + 2nd & 3rd"),
+    ("2nd V1", "2nd", "2D + Missing"), ("2nd V2", "2nd", "2D + 1st & 3rd"),
+    ("3rd V1", "3rd", "3rd 2D + Missing"), ("3rd V2", "3rd", "3rd 2D + 1st & 2nd"),
+)
+_selected_route_frames = {
+    name: _route_frames[name].get("all", pd.DataFrame())
+    for name, prize, signal_name in _route_wanted
+    if _route_signals[prize]["signal"] == signal_name
+}
+_route_support = {name: _route_signals[prize].get("support", 0) for name, prize, _ in _route_wanted}
+_route_skip_keys = recent_family_keys(_route_history, 1)
+_route_seed = int(float(_route_last["draw_no"]))
+_route_ranked = rank_candidates_consensus(
+    _selected_route_frames, _route_support, top_n=10,
+    exclude_keys=_route_skip_keys, seed=_route_seed,
+)
+
+
+def _render_lite_number_list(title, values, key):
+    st.markdown(f"**{title}**")
+    values = [str(value).zfill(4)[-4:] for value in values]
+    if not values:
+        st.caption("Tiada nombor untuk dipaparkan.")
+        return
+    chips = []
+    for index, value in enumerate(values):
+        bg = "#102f69" if index < 3 else "#e8eefb"
+        fg = "#ffffff" if index < 3 else "#17345f"
+        border = "#102f69" if index < 3 else "#b8c9e8"
+        chips.append(
+            f'<span style="display:inline-flex;align-items:center;justify-content:center;'
+            f'min-width:78px;height:44px;padding:0 13px;box-sizing:border-box;'
+            f'border-radius:13px;font-size:17px;font-weight:800;letter-spacing:1px;'
+            f'white-space:nowrap;background:{bg};color:{fg};border:1px solid {border};">{value}</span>'
+        )
+    st.markdown(
+        '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:9px;width:100%;padding:5px 0 10px;">'
+        + "".join(chips) + "</div>", unsafe_allow_html=True,
+    )
+    copy_button("Copy", "  ".join(values), key)
+
+
+_render_lite_number_list(
+    "Top 10 nombor route terpilih",
+    _route_ranked["Calon"].astype(str).tolist() if not _route_ranked.empty else [],
+    "route_top10_lite",
+)
+
+_d3_net_lite = three_digit_net([_route_first, _route_second, _route_third])
+_d3_ranked_lite = rank_three_digit(
+    _d3_net_lite,
+    exclude_keys=set(_route_skip_keys) | set(_route_ranked["Keluarga"].astype(str).tolist()),
+    top_n=10, seed=_route_seed,
+)
+_render_lite_number_list(
+    "Top pilihan 3D draw terakhir",
+    _d3_ranked_lite["Calon"].astype(str).tolist() if _d3_ranked_lite is not None and not _d3_ranked_lite.empty else [],
+    "d3_top10_lite",
+)
