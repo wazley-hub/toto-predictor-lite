@@ -15,6 +15,7 @@ from ranking_engine import (
     rank_candidates_consensus,
     rank_three_digit,
     recent_family_keys,
+    route_chance,
     route_lift,
     three_digit_net,
 )
@@ -2425,24 +2426,6 @@ bridge_v2_pair_df, bridge_v2_df, bridge_v2_text = build_bridge_v2(
     first, second, third
 )
 
-# Paparan analisis Bridge V1/V2 terperinci dibuang untuk ringkaskan UI.
-# Data Bridge masih dijana kerana digunakan oleh carta 3D dan analisis lain.
-render_pair_selection(priority_df, first, second, third)
-
-
-st.subheader("🧩 Visualisasi Carta 3D")
-chart_text, chart_rows, vertical, l_choices, confirmed_df = build_chart_3d(
-    first, second, third, bridge_df, bridge_v2_df
-)
-st.code("\n".join(chart_rows), language=None)
-st.markdown(
-    f"**Pilihan Menegak:** {' / '.join(vertical) or 'Tiada'}  \n"
-    f"**Pilihan L:** {' / '.join(l_choices) or 'Tiada'}  \n"
-    f"**Carta 3D + Bridge:** {len(confirmed_df)}"
-)
-copy_button("Copy Carta 3D", chart_text, "chart_3d")
-
-
 # Top 10 Route dan Top pilihan 3D menggunakan enjin ranking Rumah A Predictor.
 # Tetapan sama seperti paparan lalai Rumah A: Top 10, singkirkan draw terkini.
 _route_history = history.reset_index(drop=True)
@@ -2526,3 +2509,23 @@ _render_lite_number_list(
     _d3_ranked_lite["Calon"].astype(str).tolist() if _d3_ranked_lite is not None and not _d3_ranked_lite.empty else [],
     "d3_top10_lite",
 )
+
+# Paparan analisis Bridge V1/V2 terperinci dibuang untuk ringkaskan UI.
+# Data Bridge masih dijana kerana digunakan oleh carta 3D dan analisis lain.
+render_pair_selection(priority_df, first, second, third)
+
+
+st.subheader("🧩 Visualisasi Carta 3D")
+chart_text, chart_rows, vertical, l_choices, confirmed_df = build_chart_3d(
+    first, second, third, bridge_df, bridge_v2_df
+)
+st.code("\n".join(chart_rows), language=None)
+st.markdown(
+    f"**Pilihan Menegak:** {' / '.join(vertical) or 'Tiada'}  \n"
+    f"**Pilihan L:** {' / '.join(l_choices) or 'Tiada'}  \n"
+    f"**Carta 3D + Bridge:** {len(confirmed_df)}"
+)
+copy_button("Copy Carta 3D", chart_text, "chart_3d")
+
+
+
