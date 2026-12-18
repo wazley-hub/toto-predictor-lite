@@ -244,18 +244,19 @@ st.markdown(
     }
     .latest-result-heading {
       display:flex;
-      align-items:center;
-      justify-content:space-between;
-      gap:12px;
+      flex-direction:column;
+      align-items:flex-start;
+      justify-content:center;
+      gap:6px;
       padding:15px 20px;
       background:#eaf2fc;
       border-bottom:2px solid #344054;
     }
-    .latest-result-title-wrap {
+    .latest-result-meta {
       display:flex;
-      align-items:center;
       flex-wrap:wrap;
-      gap:10px;
+      align-items:center;
+      gap:5px 16px;
       min-width:0;
     }
     .latest-result-heading strong {
@@ -316,8 +317,8 @@ st.markdown(
     .latest-result-item.is-second {box-shadow:inset 0 4px 0 #08a6b5;}
     .latest-result-item.is-third {box-shadow:inset 0 4px 0 #64748b;}
     @media(max-width:700px) {
-      .latest-result-heading {align-items:flex-start;flex-direction:column;gap:5px;padding:13px 15px;}
-      .latest-result-title-wrap {gap:9px;}
+      .latest-result-heading {align-items:flex-start;flex-direction:column;gap:6px;padding:13px 15px;}
+      .latest-result-meta {gap:4px 12px;}
       .latest-result-grid {grid-template-columns:minmax(0,1fr);}
       .latest-result-item {
         display:flex;
@@ -1236,11 +1237,11 @@ st.markdown(
     f"""
     <section class="latest-result-card">
       <div class="latest-result-heading">
-        <div class="latest-result-title-wrap">
-          <strong>📅 KEPUTUSAN TERKINI</strong>
+        <strong>📅 KEPUTUSAN TERKINI</strong>
+        <div class="latest-result-meta">
           <span class="latest-result-drawno">Draw No: {draw_no_display}</span>
+          <span class="latest-result-date">Tarikh: {date_display}</span>
         </div>
-        <span class="latest-result-date">Tarikh: {date_display}</span>
       </div>
       <div class="latest-result-grid">
         <div class="latest-result-item is-first">
@@ -1311,7 +1312,6 @@ with st.expander("📝 Update Keputusan", expanded=False):
             except Exception as error:
                 st.error(f"Kemas kini gagal: {error}")
 
-st.divider()
 with st.expander("🧪 Backtest Bridge V1 + V2", expanded=False):
     draw_options = [value for value in (30, 50, 100, 200, 500) if value <= len(history)]
     if len(history) not in draw_options and len(history) < 30:
@@ -1378,7 +1378,6 @@ with st.expander("🧪 Backtest Bridge V1 + V2", expanded=False):
             key="download_lite_backtest",
         )
 
-st.divider()
 st.subheader("🎲 Jana Analisis")
 input_columns = st.columns(3)
 first = input_columns[0].text_input("1st Prize", value=pad4(latest["first"]), max_chars=4)
@@ -1406,7 +1405,6 @@ bridge_v2_pair_df, bridge_v2_df, bridge_v2_text = build_bridge_v2(
 render_pair_selection(priority_df, first, second, third)
 
 
-st.divider()
 st.subheader("🧩 Visualisasi Carta 3D")
 chart_text, chart_rows, vertical, l_choices, confirmed_df = build_chart_3d(
     first, second, third, bridge_df, bridge_v2_df
