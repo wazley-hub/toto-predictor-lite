@@ -10,32 +10,6 @@ import requests
 import streamlit as st
 import streamlit.components.v1 as components
 
-
-def render_backtest_table(frame):
-    """Paparkan jadual terus dalam kandungan expander, tanpa widget kedua."""
-    table_html = frame.to_html(
-        index=False,
-        border=0,
-        escape=True,
-        classes="lite-backtest-inline-table",
-    )
-    html = (
-        '<style>'
-        '.lite-backtest-inline-table{width:100%;border-collapse:collapse;'
-        'background:transparent;font-size:14px;margin:4px 0 8px 0;}'
-        '.lite-backtest-inline-table th{text-align:left;font-weight:700;'
-        'color:#263445;background:#f1f5f9;padding:9px 10px;'
-        'border-bottom:1px solid #d8e0e8;white-space:nowrap;}'
-        '.lite-backtest-inline-table td{text-align:left;color:#344054;'
-        'padding:8px 10px;border-bottom:1px solid #e8edf2;'
-        'background:transparent;vertical-align:top;}'
-        '.lite-backtest-inline-table tr:last-child td{border-bottom:0;}'
-        '</style>'
-        + table_html
-    )
-    # Tiada iframe, dataframe widget atau panel tambahan.
-    st.markdown(html, unsafe_allow_html=True)
-
 from ranking_engine import (
     family_recency,
     rank_candidates_consensus,
@@ -1284,48 +1258,6 @@ st.markdown(
     }
 
 
-
-    /* V32: flatten the three backtest panels inside the main Backtest card */
-    .st-key-lite_backtest_panels [data-testid="stExpander"] {
-      border:0 !important;
-      border-radius:0 !important;
-      box-shadow:none !important;
-      background:transparent !important;
-      overflow:visible !important;
-    }
-    .st-key-lite_backtest_panels [data-testid="stExpander"] summary {
-      background:#f8fafc !important;
-      border:0 !important;
-      border-bottom:1px solid #e2e8f0 !important;
-      border-radius:0 !important;
-      padding:13px 8px !important;
-    }
-    .st-key-lite_backtest_panels [data-testid="stDataFrame"],
-    .st-key-lite_backtest_panels [data-testid="stDataFrame"] canvas {
-      border:0 !important;
-      outline:0 !important;
-      box-shadow:none !important;
-      border-radius:0 !important;
-    }
-    .st-key-lite_backtest_panels [data-testid="stDataFrame"] {
-      background:transparent !important;
-      margin-top:8px !important;
-    }
-    .st-key-lite_backtest_panels [data-testid="stExpander"] [data-testid="stVerticalBlockBorderWrapper"],
-    .st-key-lite_backtest_panels [data-testid="stExpander"] [data-testid="stDataFrame"],
-    .st-key-lite_backtest_panels [data-testid="stExpander"] [data-testid="stTable"],
-    .st-key-lite_backtest_panels [data-testid="stExpander"] [data-testid="stElementContainer"] {
-      border:0 !important;
-      outline:0 !important;
-      box-shadow:none !important;
-      background:transparent !important;
-      border-radius:0 !important;
-    }
-    .st-key-lite_backtest_panels [data-testid="stExpander"] [data-testid="stDataFrame"] {
-      padding:0 !important;
-      margin:0 !important;
-    }
-
     /* V13: clean white page background */
     /* V5: one unified, premium latest-results card */
     .latest-result-card {
@@ -2446,13 +2378,26 @@ with st.expander("🧪 Backtest Bridge V1 + V2", expanded=False):
             ].iloc[0]
         )
         st.success(f"Backtest selesai: {completed} draw lengkap diuji.")
-        with st.container(key="lite_backtest_panels"):
-            with st.expander("Lihat Summary", expanded=False):
-                render_backtest_table(backtest_result["summary"])
-            with st.expander("Lihat Quick Review", expanded=False):
-                render_backtest_table(backtest_result["quick"])
-            with st.expander("Lihat Detail", expanded=False):
-                render_backtest_table(backtest_result["detail"])
+        with st.expander("Lihat Summary", expanded=False):
+            st.dataframe(
+                backtest_result["summary"],
+                hide_index=True,
+                use_container_width=True,
+            )
+        with st.expander("Lihat Quick Review", expanded=False):
+            st.dataframe(
+                backtest_result["quick"],
+                hide_index=True,
+                use_container_width=True,
+                height=360,
+            )
+        with st.expander("Lihat Detail", expanded=False):
+            st.dataframe(
+                backtest_result["detail"],
+                hide_index=True,
+                use_container_width=True,
+                height=360,
+            )
         st.download_button(
             "Download Backtest Excel",
             data=backtest_result["excel"],
